@@ -139,6 +139,55 @@ describe("groupOrdersApi", () => {
         expect(calls[0].url).toBe(`${base}/formlookups?academicYearId=11&orderDate=2026-12-01&grpId=5&orderId=21`);
     });
 
+    it("loads the editor's lookups from the same endpoint", async () => {
+        const calls = mockFetch(() => ({ status: 200, body: groupOrderLookups }));
+        const store = createGroupOrdersStore();
+
+        const result = await store.dispatch(
+            groupOrdersApi.endpoints.getGroupOrderEditLookups.initiate({
+                academicYearId: 11,
+                orderDate: "2026-12-01",
+                grpId: 5,
+                targetGrpId: 6,
+            })
+        );
+
+        expect(calls[0].url).toBe(`${base}/formlookups?academicYearId=11&orderDate=2026-12-01&grpId=5&targetGrpId=6`);
+        expect(calls[0].authorization).toBe("Bearer token");
+        expect(result.data).toEqual(groupOrderLookups);
+    });
+
+    // the editor shows the error next to the order date: a moved date may make an earlier order no longer fit
+    it("leaves a failed load of the editor's lookups out of the alerts", async () => {
+        mockFetch(() => serverError);
+        const store = createGroupOrdersStore();
+
+        const result = await store.dispatch(groupOrdersApi.endpoints.getGroupOrderEditLookups.initiate({ grpId: 5 }));
+
+        expect(result.error).toMatchObject({ status: 409, data: serverError.body });
+        expect(store.getState().alertState.alert.ApiLoad).toBeUndefined();
+        expect(store.getState().alertState.alert.ApiMutation).toBeUndefined();
+    });
+
+    it.each([
+        ["create", create],
+        ["update", update],
+        ["delete", remove],
+    ])("reloads the editor's lookups after a %s", async (_name, change) => {
+        const calls = mockFetch((call) => ({
+            status: 200,
+            body: call.method === "GET" ? groupOrderLookups : 31,
+        }));
+        const store = createGroupOrdersStore();
+        const lookups = store.dispatch(groupOrdersApi.endpoints.getGroupOrderEditLookups.initiate({ grpId: 5 }));
+        await lookups;
+
+        await change(store);
+
+        await waitFor(() => expect(calls.filter((c) => c.url.includes("/formlookups"))).toHaveLength(2));
+        lookups.unsubscribe();
+    });
+
     it("loads the mode", async () => {
         const mode = { isOrdersMode: true, transitionDate: "2026-11-25T00:00:00", switchedByUserName: "admin", switchedAt: "2026-11-25T10:00:00" };
         const calls = mockFetch(() => ({ status: 200, body: mode }));

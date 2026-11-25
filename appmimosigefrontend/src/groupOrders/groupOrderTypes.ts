@@ -15,7 +15,22 @@ const groupOrderTypeNames: Readonly<Record<number, string>> = {
     10: "კვირის საათების შეცვლა",
 };
 
-export const initialGroupOrderType = 0;
+//backend-ის EGroupOrderType
+export const GroupOrderType = {
+    Initial: 0,
+    CreateGroup: 1,
+    ChangeTeacher: 2,
+    AddStudents: 3,
+    RemoveStudents: 4,
+    TransferStudents: 5,
+    ChangeSchedule: 6,
+    CloseGroup: 7,
+    ChangeStudentFees: 8,
+    ChangeSalaryScheme: 9,
+    ChangeWeeklyHours: 10,
+} as const;
+
+export const initialGroupOrderType = GroupOrderType.Initial;
 
 //ყველა ტიპი რიცხვის რიგით
 export const groupOrderTypes: readonly number[] = Object.keys(groupOrderTypeNames).map(Number);
@@ -24,6 +39,16 @@ export const groupOrderTypes: readonly number[] = Object.keys(groupOrderTypeName
 export const newGroupOrderTypes: readonly number[] = groupOrderTypes.filter(
     (orderType) => orderType !== initialGroupOrderType
 );
+
+//ტიპები, რომლებსაც რედაქტორი ცვლის; დანარჩენი ბრძანება მხოლოდ საერთო ველებით ჩანს
+export const editorGroupOrderTypes: readonly number[] = [
+    GroupOrderType.CreateGroup,
+    GroupOrderType.ChangeTeacher,
+    GroupOrderType.AddStudents,
+    GroupOrderType.RemoveStudents,
+    GroupOrderType.TransferStudents,
+    GroupOrderType.CloseGroup,
+];
 
 //უცნობი ტიპი (ახალი სერვერიდან) თავისი რიცხვით ჩანს
 export function groupOrderTypeName(orderType: number): string {

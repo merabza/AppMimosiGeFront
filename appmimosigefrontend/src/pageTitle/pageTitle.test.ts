@@ -105,6 +105,14 @@ describe("pageTitle", () => {
         expect(pageTitle("მიმოსი", [item(1, "სია", listKey)], `/${editor}/3`)).toBe("სია: რედაქტირება - მიმოსი");
     });
 
+    // a new order's address has its type in the query, which is not part of the path
+    it.each([
+        ["/groupOrderEdit/21", "ბრძანებები: რედაქტირება - მიმოსი"],
+        ["/groupOrderEdit", "ბრძანებები: ახალი - მიმოსი"],
+    ])("names the order editor %s after the orders list", (path, title) => {
+        expect(pageTitle("მიმოსი", [item(1, "ბრძანებები", "groupOrders")], path)).toBe(title);
+    });
+
     it("is the app name for an editor whose list is not in the menu", () => {
         expect(pageTitle("მიმოსი", flatMenu, "/paymentEdit/3")).toBe("მიმოსი");
         expect(pageTitle("მიმოსი", flatMenu, "/mdItemEdit/rooms/3")).toBe("მიმოსი");

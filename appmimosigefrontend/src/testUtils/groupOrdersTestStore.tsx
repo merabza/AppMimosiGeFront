@@ -25,9 +25,9 @@ import LocationProbe, { BackButton } from "./LocationProbe";
 import { mainMenu, type MenuState } from "./studentContractsTestStore";
 import { testBaseUrl } from "./testStore";
 
-// a store with a logged-in user and the main menu in the requested state; "withRight" has the orders item,
-// "withoutRight" only the groups page
-export function createGroupOrdersStore(menu: MenuState = "withRight") {
+// a store with a logged-in user (with the given special rights) and the main menu in the requested state;
+// "withRight" has the orders item, "withoutRight" only the groups page
+export function createGroupOrdersStore(menu: MenuState = "withRight", appClaims?: string[]) {
     const store = configureStore({
         reducer: {
             [groupOrdersApi.reducerPath]: groupOrdersApi.reducer,
@@ -46,7 +46,7 @@ export function createGroupOrdersStore(menu: MenuState = "withRight") {
                 groupOrdersApi.middleware
             ),
     });
-    store.dispatch(setUser({ token: "token" } as IAppUser));
+    store.dispatch(setUser({ token: "token", appClaims } as IAppUser));
     if (menu === "withRight") store.dispatch(setNavMenu(mainMenu("groups", "groupOrders")));
     if (menu === "withoutRight") store.dispatch(setNavMenu(mainMenu("groups")));
     if (menu === "loading") store.dispatch(setMenuLoading(true));

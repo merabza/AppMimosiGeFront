@@ -79,6 +79,16 @@ export const groupOrdersApi = createApi({
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportLoadError(dispatch, queryFulfilled),
         }),
+        //რედაქტორის ცნობარები: იგივე endpoint-ი, მაგრამ შეცდომა ApiLoad-ში არ იწერება და რედაქტორი მას თარიღთან
+        //აჩვენებს. მაგალითად, შესაცვლელი ბრძანების თარიღის გადატანისას უფრო ადრეული ბრძანება შეიძლება აღარ
+        //ესადაგებოდეს (409, ნომრით)
+        getGroupOrderEditLookups: builder.query<
+            IGroupOrderFormLookups,
+            IGroupOrderFormLookupsArgs
+        >({
+            query: (args) => ({ url: `${baseUrl}/formlookups${formLookupsQuery(args)}` }),
+            providesTags: ["GroupOrders"],
+        }),
         getGroupOrdersMode: builder.query<IGroupOrdersMode, void>({
             query: () => ({ url: `${baseUrl}/mode` }),
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
@@ -146,6 +156,7 @@ export const groupOrdersApi = createApi({
 export const {
     useLazyGetGroupOrdersRowsDataQuery,
     useGetGroupOrderFormLookupsQuery,
+    useGetGroupOrderEditLookupsQuery,
     useGetGroupOrdersModeQuery,
     useGetGroupOrderQuery,
     useGetGroupOrderPrintQuery,

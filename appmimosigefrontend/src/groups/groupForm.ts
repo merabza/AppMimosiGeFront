@@ -209,12 +209,14 @@ export function groupFormToRequest(form: IGroupForm): IGroupRequest {
 }
 
 //Access-ის TeacherContractID_Change: მასწავლებლის შეცვლისას სქემა ხდება მისი კონტრაქტის ძირითადი სქემა
-//(SalarySchemaByHours). თუ კონტრაქტს სქემა არ აქვს, არჩეული სქემა რჩება
-export function selectTeacherContract(
-    row: ITeacherFormRow,
+//(SalarySchemaByHours). თუ კონტრაქტს სქემა არ აქვს, არჩეული სქემა რჩება. ბრძანების მასწავლებელიც (D187) ამით ირჩევა
+export function selectTeacherContract<
+    T extends Pick<ITeacherFormRow, "teacherContractId" | "salarySchemaId">,
+>(
+    row: T,
     teacherContractId: string,
     teacherContracts: IGroupTeacherContractLookup[]
-): ITeacherFormRow {
+): T {
     const schemeId = teacherContracts.find(
         (c) => c.id.toString() === teacherContractId
     )?.salarySchemaByHoursId;

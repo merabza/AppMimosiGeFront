@@ -1,10 +1,15 @@
 //groupOrdersMenu.ts
 
 import { useAppSelector } from "../appcarcass/redux/hooks";
+import { newGroupOrderTypes } from "./groupOrderTypes";
 
 //მენიუს პუნქტის გასაღები (MenKey და MenLinkKey): backend-ის endpoint-ები ამ პუნქტის უფლებას ამოწმებს (D184)
 export const groupOrdersMenuKey = "groupOrders";
 export const groupOrderEditRoute = "groupOrderEdit";
+
+//სპეციალური უფლება (AppClaim): წარსული თარიღის ბრძანება და საწყისი ბრძანების შეცვლა (D184, D196);
+//backend-ის GroupOrderClaims.ChangePastGroupOrders
+export const changePastGroupOrdersClaim = "ChangePastGroupOrders";
 
 //undefined: მენიუ ჯერ იტვირთება
 export function useHasGroupOrdersRight(): boolean | undefined {
@@ -15,11 +20,32 @@ export function useHasGroupOrdersRight(): boolean | undefined {
     return flatMenu.some((f) => f.menLinkKey === groupOrdersMenuKey);
 }
 
+//შესვლისას მიღებული უფლებები; სერვერი უფლებას ყოველ შენახვაზე თავად ამოწმებს
+export function useCanChangePastGroupOrders(): boolean {
+    const user = useAppSelector((state) => state.userState.user);
+    return user?.appClaims?.includes(changePastGroupOrdersClaim) ?? false;
+}
+
 export function groupOrderEditUrl(orderId: number): string {
     return `/${groupOrderEditRoute}/${orderId}`;
 }
 
-//ახალი ბრძანების რედაქტორი არჩეული ტიპით
-export function newGroupOrderUrl(orderType: number): string {
-    return `/${groupOrderEditRoute}?orderType=${orderType}`;
+//ახალი ბრძანების რედაქტორი არჩეული ტიპით; groupId: ჯგუფი, რომლის ბრძანებაც იქმნება (ჯგუფის გვერდიდან)
+export function newGroupOrderUrl(orderType: number, groupId?: number): string {
+    const group = groupId === undefined ? "" : `&groupId=${groupId}`;
+    return `/${groupOrderEditRoute}?orderType=${orderType}${group}`;
+}
+
+//ახალი ბრძანების ბმულის პარამეტრები; null: არ არის ან არასწორია (საწყისი ბრძანება ხელით არ იქმნება, D196)
+export function newGroupOrderParams(searchParams: URLSearchParams): {
+    orderType: number | null;
+    groupId: number | null;
+} {
+    //Number(null) და Number("") 0-ია: ასეთი ტიპი და ჯგუფი არ არსებობს
+    const orderType = Number(searchParams.get("orderType"));
+    const groupId = Number(searchParams.get("groupId"));
+    return {
+        orderType: newGroupOrderTypes.includes(orderType) ? orderType : null,
+        groupId: Number.isInteger(groupId) && groupId > 0 ? groupId : null,
+    };
 }

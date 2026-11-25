@@ -2,6 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import {
+    editorGroupOrderTypes,
+    GroupOrderType,
     groupOrderTypeName,
     groupOrderTypes,
     initialGroupOrderType,
@@ -17,6 +19,27 @@ describe("groupOrderTypes", () => {
     it("offers every type but the initial one for a new order", () => {
         expect(initialGroupOrderType).toBe(0);
         expect(newGroupOrderTypes).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    });
+
+    // backend's EGroupOrderType
+    it("names the types like the backend", () => {
+        expect(GroupOrderType).toEqual({
+            Initial: 0,
+            CreateGroup: 1,
+            ChangeTeacher: 2,
+            AddStudents: 3,
+            RemoveStudents: 4,
+            TransferStudents: 5,
+            ChangeSchedule: 6,
+            CloseGroup: 7,
+            ChangeStudentFees: 8,
+            ChangeSalaryScheme: 9,
+            ChangeWeeklyHours: 10,
+        });
+    });
+
+    it("edits the orders 1–5 and 7", () => {
+        expect(editorGroupOrderTypes).toEqual([1, 2, 3, 4, 5, 7]);
     });
 });
 

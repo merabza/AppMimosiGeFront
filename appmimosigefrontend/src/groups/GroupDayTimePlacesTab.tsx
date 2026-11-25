@@ -19,13 +19,15 @@ type GroupDayTimePlacesTabProps = {
     //სტრიქონები, რომლებიც ერთ კვირის დღეზე ერთმანეთს ფარავს (გენერატორის შეცდომა 7)
     overlapping: Set<number>;
     onChange: (rows: IDayTimePlaceFormRow[]) => void;
+    //false: დაწყებისა და დასრულების სვეტების გარეშე (ბრძანების განრიგი ბრძანების თარიღიდან იწყება)
+    withDates?: boolean;
 };
 
 type LookupField = "weekDayId" | "lessonStartTimeId" | "roomId";
 
 //Access-ის GroupDayTimePlace ქვე-ფორმა: კვირის დღე, დაწყების დრო, საათები, ოთახი და პერიოდი
 const GroupDayTimePlacesTab: FC<GroupDayTimePlacesTabProps> = (props) => {
-    const { rows, lookups, overlapping, onChange } = props;
+    const { rows, lookups, overlapping, onChange, withDates = true } = props;
 
     const setRow = (
         key: number,
@@ -65,8 +67,12 @@ const GroupDayTimePlacesTab: FC<GroupDayTimePlacesTabProps> = (props) => {
                         <th>დაწყების დრო</th>
                         <th>საათები</th>
                         <th>ოთახი</th>
-                        <th>დაწყება</th>
-                        <th>დასრულება</th>
+                        {withDates && (
+                            <>
+                                <th>დაწყება</th>
+                                <th>დასრულება</th>
+                            </>
+                        )}
                         <th></th>
                     </tr>
                 </thead>
@@ -123,32 +129,36 @@ const GroupDayTimePlacesTab: FC<GroupDayTimePlacesTabProps> = (props) => {
                                     lookups.rooms
                                 )}
                             </td>
-                            <td>
-                                <DateInput
-                                    aria-label={`განრიგის დაწყება ${index + 1}`}
-                                    required
-                                    value={row.startDate}
-                                    onChange={(value) =>
-                                        setRow(row.key, (r) => ({
-                                            ...r,
-                                            startDate: value,
-                                        }))
-                                    }
-                                />
-                            </td>
-                            <td>
-                                <DateInput
-                                    aria-label={`განრიგის დასრულება ${index + 1}`}
-                                    min={dayAfter(row.startDate)}
-                                    value={row.endDate}
-                                    onChange={(value) =>
-                                        setRow(row.key, (r) => ({
-                                            ...r,
-                                            endDate: value,
-                                        }))
-                                    }
-                                />
-                            </td>
+                            {withDates && (
+                                <>
+                                    <td>
+                                        <DateInput
+                                            aria-label={`განრიგის დაწყება ${index + 1}`}
+                                            required
+                                            value={row.startDate}
+                                            onChange={(value) =>
+                                                setRow(row.key, (r) => ({
+                                                    ...r,
+                                                    startDate: value,
+                                                }))
+                                            }
+                                        />
+                                    </td>
+                                    <td>
+                                        <DateInput
+                                            aria-label={`განრიგის დასრულება ${index + 1}`}
+                                            min={dayAfter(row.startDate)}
+                                            value={row.endDate}
+                                            onChange={(value) =>
+                                                setRow(row.key, (r) => ({
+                                                    ...r,
+                                                    endDate: value,
+                                                }))
+                                            }
+                                        />
+                                    </td>
+                                </>
+                            )}
                             <td>
                                 <Button
                                     variant="outline-danger"

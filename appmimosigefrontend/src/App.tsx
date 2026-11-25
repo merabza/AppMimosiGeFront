@@ -80,6 +80,7 @@ import TeacherContractEdit from "./teacherContracts/TeacherContractEdit";
 import Groups from "./groups/Groups";
 import GroupEdit from "./groups/GroupEdit";
 import GroupOrders from "./groupOrders/GroupOrders";
+import GroupOrderEdit from "./groupOrders/GroupOrderEdit";
 import LessonGeneratorLog from "./lessonGenerator/LessonGeneratorLog";
 import Lessons from "./lessons/Lessons";
 import LessonEdit from "./lessons/LessonEdit";
@@ -227,6 +228,11 @@ const App: FC = () => {
                             />
                             <Route path="groupEdit" element={<GroupEdit />} />
                             <Route path="groupOrders" element={<GroupOrders />} />
+                            <Route
+                                path="groupOrderEdit/:orderId"
+                                element={<GroupOrderEdit />}
+                            />
+                            <Route path="groupOrderEdit" element={<GroupOrderEdit />} />
                             <Route
                                 path="lessonGeneratorLog"
                                 element={<LessonGeneratorLog />}

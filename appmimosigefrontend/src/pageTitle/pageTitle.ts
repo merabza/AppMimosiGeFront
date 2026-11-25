@@ -12,6 +12,7 @@ const editorRoutes: Record<string, { listKey: string; withTable?: boolean }> = {
     studentcontractedit: { listKey: "studentContracts" },
     teachercontractedit: { listKey: "teacherContracts" },
     groupedit: { listKey: "groups" },
+    grouporderedit: { listKey: "groupOrders" },
     lessonedit: { listKey: "lessons" },
     paymentedit: { listKey: "payments" },
     banktransactionedit: { listKey: "bankTransactions" },
