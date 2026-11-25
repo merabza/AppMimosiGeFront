@@ -6,13 +6,19 @@ import { mockFetch, testBaseUrl, type FetchCall, type FetchReply } from "../test
 import type { MenuState } from "../testUtils/studentContractsTestStore";
 import { createGroupOrdersStore, renderGroupOrdersOnRoute } from "../testUtils/groupOrdersTestStore";
 import {
+    addDays,
     baseLookups,
     createOrder,
     editLookupsFor,
+    feesOrder,
     group1201,
     groupOrder,
+    hoursOrder,
+    initialOrder,
     nextWeek,
+    nextWeekDay,
     removeOrder,
+    scheduleOrder,
     today,
     tomorrow,
     yesterday,
@@ -782,25 +788,490 @@ describe("GroupOrderEdit", () => {
             expect(changes(calls)[0].body).toMatchObject({ orderDate: today, teachers: [] });
         });
 
-        it("shows an order of a type the editor does not change yet", async () => {
-            const calls = serve({ orders: [groupOrder({ id: 36, orderType: 6, students: [] })] });
-            renderEditor("/editor/36");
+        // a type of a newer server
+        it("shows an order of an unknown type with its common fields only", async () => {
+            const calls = serve({ orders: [groupOrder({ id: 50, orderType: 11, students: [] })] });
+            renderEditor("/editor/50");
             await findForm();
 
-            expect(screen.getByText("ბრძანება № 26.15: განრიგის შეცვლა")).toBeInTheDocument();
-            expect(screen.getByText(/ამ ტიპის ბრძანება რედაქტორში ჯერ არ იცვლება/)).toBeInTheDocument();
+            expect(screen.getByText("ბრძანება № 26.15: 11")).toBeInTheDocument();
+            expect(screen.getByText(/ამ ტიპის ბრძანება რედაქტორში არ იცვლება/)).toBeInTheDocument();
             expect(field("ბრძანების თარიღი")).toBeDisabled();
             expect(screen.queryByRole("button", { name: /^(შენახვა|წაშლა)$/ })).not.toBeInTheDocument();
             expect(lookupsUrls(calls)).toEqual([]);
         });
+    });
 
-        it("shows a new order of such a type without saving it", async () => {
+    describe("initial order (0)", () => {
+        const right = ["ChangePastGroupOrders"];
+
+        // D196: only the special right changes it
+        it("shows the initial order only, without the special right", async () => {
+            const calls = serve({ orders: [initialOrder] });
+            renderEditor("/editor/30");
+            await findForm();
+
+            expect(screen.getByText("ბრძანება: საწყისი მდგომარეობა")).toBeInTheDocument();
+            expect(screen.getByText(/საწყისი ბრძანების შეცვლა მხოლოდ სპეციალური უფლებით/)).toBeInTheDocument();
+            expect(field("ჯგუფის კოდი")).toBeDisabled();
+            expect(field("მასწავლებელი 1")).toBeDisabled();
+            expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "წაშლა" })).not.toBeInTheDocument();
+            expect(changes(calls)).toHaveLength(0);
+        });
+
+        // like the group editor: the group's fields and every row with its dates, the finished ones too
+        it("shows the group's fields and every row with its dates", async () => {
+            const calls = serve({ orders: [initialOrder] });
+            renderEditor("/editor/30", "withRight", right);
+            await findForm();
+
+            expect(field("სასწ. წელი")).toHaveValue("11");
+            expect(field("ჯგუფის კოდი")).toHaveValue("1201");
+            expect(field("საგანი")).toHaveValue("3");
+            expect(field("გაუქმება")).toHaveValue("");
+            expect(field("მასწავლებელი 1")).toHaveValue("6");
+            expect(field("მასწავლებლის დასრულება 1")).toHaveValue("01.10.2026");
+            expect(field("მასწავლებელი 2")).toHaveValue("5");
+            expect(field("მოსწავლე 1")).toHaveValue("20");
+            expect(field("4 კვირის საათები 1")).toHaveValue(12);
+            expect(field("მოსწავლის დაწყება 1")).toHaveValue("01.09.2026");
+            expect(field("განრიგის დაწყება 2")).toHaveValue("01.09.2026");
+            //D222: the date is the group's first active day; no number and no deletion (D192, D196)
+            expect(field("ბრძანების თარიღი")).toBeDisabled();
+            expect(field("ბრძანების თარიღი")).toHaveValue("01.09.2026");
+            expect(screen.getByText("ჯგუფის პირველი მოქმედი დღე")).toBeInTheDocument();
+            expect(field("ნომერი")).toHaveValue("");
+            expect(screen.queryByRole("button", { name: "წაშლა" })).not.toBeInTheDocument();
+            //the year's contracts only
+            await waitFor(() => expect(lookupsUrls(calls)).toEqual(["?academicYearId=11&orderId=30"]));
+        });
+
+        // D222
+        it("moves the date with the group's first active day and keeps it when the group is never active", async () => {
+            serve({ orders: [initialOrder] });
+            renderEditor("/editor/30", "withRight", right);
+            await findForm();
+
+            change("მასწავლებლის დაწყება 1", "08.09.2026");
+            expect(field("ბრძანების თარიღი")).toHaveValue("08.09.2026");
+
+            change("გაუქმება", "01.09.2026");
+            expect(field("ბრძანების თარიღი")).toHaveValue("01.09.2026");
+            expect(screen.getByText(/სტრიქონებით ჯგუფი არცერთ დღეს არ არის მოქმედი/)).toBeInTheDocument();
+        });
+
+        it("saves the group's fields and rows with their dates and the students' hours", async () => {
+            const calls = serve({ orders: [initialOrder] });
+            renderEditor("/editor/30", "withRight", right);
+            await findForm();
+            await waitFor(() => expect(optionsOf("მოსწავლე 1")).toContain("Delta Dan / 6.002"));
+
+            //the hours are typed (D196); the fees follow them like in the group form
+            changeAndLeave("4 კვირის საათები 1", "6");
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(34.9998);
+            change("გაუქმება", "01.06.2027");
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0]).toMatchObject({ method: "PUT", url: `${base}/30` });
+            expect(changes(calls)[0].body).toEqual({
+                orderType: 0,
+                orderDate: "2026-09-01",
+                groupId: null,
+                targetGroupId: null,
+                academicYearId: 11,
+                groupCode: "1201",
+                courseId: 3,
+                groupSizeId: 4,
+                studentStatusId: 2,
+                voidDate: "2027-06-01",
+                teachers: [
+                    { id: 61, teacherContractId: 6, salarySchemaId: 11, startDate: "2026-09-01", endDate: "2026-10-01" },
+                    { id: 62, teacherContractId: 5, salarySchemaId: 8, startDate: "2026-10-01", endDate: null },
+                ],
+                students: [
+                    {
+                        id: 63,
+                        studentContractId: 20,
+                        fourWeekHours: 6,
+                        fourWeekFee: 34.9998,
+                        oneHourFee: 5.8333,
+                        hoursCoefficient: 1,
+                        startDate: "2026-09-01",
+                        endDate: null,
+                        note: "old note",
+                    },
+                ],
+                dayTimePlaces: [
+                    { id: 64, weekDayId: 1, lessonStartTimeId: 19, hoursCount: 1.5, roomId: 1, startDate: "2026-09-01", endDate: null },
+                    { id: 65, weekDayId: 3, lessonStartTimeId: 17, hoursCount: 1.5, roomId: 2, startDate: "2026-09-01", endDate: null },
+                ],
+            });
+            await waitFor(() => expect(location()).toBe("/groupOrders"));
+        });
+
+        // the group editor's overlap checks (groupOverlaps)
+        it("marks overlapping teachers and does not save", async () => {
+            const calls = serve({ orders: [initialOrder] });
+            renderEditor("/editor/30", "withRight", right);
+            await findForm();
+
+            change("მასწავლებლის დასრულება 1", "02.10.2026");
+            fireEvent.click(saveButton());
+            await flush();
+
+            expect(field("მასწავლებელი 1").closest("tr")).toHaveClass("table-danger");
+            expect(field("მასწავლებელი 2").closest("tr")).toHaveClass("table-danger");
+            expect(screen.getByText(/ბრძანება არ შეინახება, სანამ მასწავლებლების/)).toBeInTheDocument();
+            expect(changes(calls)).toHaveLength(0);
+        });
+
+        // D185: a later order that no longer fits refuses the save with its number
+        it("shows a refused save with the later order's number", async () => {
+            serve({ orders: [initialOrder], change: conflict(noLongerFits) });
+            renderEditor("/editor/30", "withRight", right);
+            await findForm();
+
+            fireEvent.click(saveButton());
+
+            expect(await screen.findByText(noLongerFits)).toBeInTheDocument();
+            expect(location()).toBe("/editor/30");
+        });
+    });
+
+    describe("schedule change (6)", () => {
+        const monday = nextWeekDay(1);
+
+        // D188: the new schedule starts as the current one
+        it("starts the new schedule as the group's current one", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=6&groupId=5");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+            expect(field("კვირის დღე 1")).toHaveValue("1");
+            expect(field("დაწყების დრო 2")).toHaveValue("17");
+            expect(field("საათები 2")).toHaveValue(1.5);
+            expect(screen.queryByLabelText("განრიგის დაწყება 1")).not.toBeInTheDocument();
+            expect(screen.getByText("ახალი განრიგი (კვირის საათები: ძველი 3, ახალი 3)")).toBeInTheDocument();
+            expect(screen.getByText(/ახალი განრიგი მოქმედს ემთხვევა/)).toBeInTheDocument();
+            expect(lookupsUrls(calls)).toEqual([`?orderDate=${today}&grpId=5`, `?academicYearId=11&orderDate=${today}&grpId=5`]);
+        });
+
+        it("saves a changed schedule on one of its week days", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=6&groupId=5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+
+            change("ბრძანების თარიღი", formatDate(monday));
+            await screen.findByLabelText("ჯგუფი 1201");
+            change("დაწყების დრო 2", "19");
+
+            expect(screen.queryByText(/ახალი განრიგი მოქმედს ემთხვევა/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/ახალი განრიგის ერთ-ერთი დღე უნდა იყოს/)).not.toBeInTheDocument();
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toEqual({
+                orderType: 6,
+                orderDate: monday,
+                groupId: 5,
+                targetGroupId: null,
+                academicYearId: null,
+                groupCode: null,
+                courseId: null,
+                groupSizeId: null,
+                studentStatusId: null,
+                voidDate: null,
+                teachers: [],
+                students: [],
+                dayTimePlaces: [
+                    { id: 0, weekDayId: 1, lessonStartTimeId: 19, hoursCount: 1.5, roomId: 1, startDate: null, endDate: null },
+                    { id: 0, weekDayId: 3, lessonStartTimeId: 19, hoursCount: 1.5, roomId: 2, startDate: null, endDate: null },
+                ],
+            });
+        });
+
+        // D188: the weekly hours change by order 10 only; the order date's week day is in the new schedule
+        it("warns when the weekly hours change or the order date's week day is missing", async () => {
+            serve();
+            renderEditor("/editor?orderType=6&groupId=5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+
+            change("ბრძანების თარიღი", formatDate(nextWeekDay(2)));
+            await screen.findByLabelText("ჯგუფი 1201");
+            change("საათები 1", "2");
+
+            expect(screen.getByText("ახალი განრიგი (კვირის საათები: ძველი 3, ახალი 3.5)")).toBeInTheDocument();
+            expect(screen.getByText(/კვირის საათების ჯამი \(3\) უცვლელი უნდა დარჩეს/)).toBeInTheDocument();
+            expect(
+                screen.getByText("ბრძანების თარიღის კვირის დღე (სამშაბათი) ახალი განრიგის ერთ-ერთი დღე უნდა იყოს")
+            ).toBeInTheDocument();
+        });
+
+        it("marks a week day that is in the new schedule twice and does not save", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=6&groupId=5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+
+            change("კვირის დღე 2", "1");
+            fireEvent.click(saveButton());
+            await flush();
+
+            expect(field("კვირის დღე 2").closest("tr")).toHaveClass("table-danger");
+            expect(changes(calls)).toHaveLength(0);
+        });
+
+        it("loads a saved order's schedule with its lines' ids and keeps it on another date", async () => {
+            const calls = serve({ orders: [scheduleOrder] });
+            renderEditor("/editor/36");
+            await screen.findByLabelText("ჯგუფი 1201");
+            expect(field("დაწყების დრო 2")).toHaveValue("19");
+
+            change("ბრძანების თარიღი", formatDate(addDays(monday, 7)));
+            await waitFor(() => expect(lookupsUrls(calls)).toContain(`?academicYearId=11&orderDate=${addDays(monday, 7)}&grpId=5&orderId=36`));
+            await screen.findByLabelText("ჯგუფი 1201");
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toMatchObject({
+                dayTimePlaces: [
+                    { id: 71, lessonStartTimeId: 19 },
+                    { id: 72, lessonStartTimeId: 19 },
+                ],
+            });
+        });
+
+        it("starts again with another group's current schedule", async () => {
             serve();
             renderEditor("/editor?orderType=6");
             await findForm();
+            await chooseGroup("ჯგუფი", "5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+            change("დაწყების დრო 1", "17");
 
-            expect(screen.getByText("ახალი ბრძანება: განრიგის შეცვლა")).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: /შექმნა/ })).not.toBeInTheDocument();
+            change("ჯგუფი", "6");
+
+            await screen.findByLabelText("ჯგუფი 1202");
+            await waitFor(() => expect(screen.queryByLabelText("კვირის დღე 2")).not.toBeInTheDocument());
+            expect(field("კვირის დღე 1")).toHaveValue("1");
+            expect(field("დაწყების დრო 1")).toHaveValue("19");
+            expect(field("საათები 1")).toHaveValue(2);
+        });
+    });
+
+    describe("student fees change (8)", () => {
+        // D189: the new tariff starts as the old one, which stays in sight
+        it("changes the checked students' tariffs and shows the old ones", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=8&groupId=5");
+            const checkbox = await screen.findByLabelText("შეცვლა: Gamma Gia / 6.001");
+            //an unchecked student shows the current tariff
+            expect(checkbox.closest("tr")).toHaveTextContent("5.8333");
+            expect(checkbox.closest("tr")).toHaveTextContent("old note");
+
+            fireEvent.click(checkbox);
+            expect(field("კოეფიციენტი 1")).toHaveValue(1);
+            expect(field("4 კვირის საათები 1")).toHaveTextContent("12");
+            expect(field("საათის ფასი 1")).toHaveValue(5.8333);
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(70);
+            expect(field("შენიშვნა 1")).toHaveValue("old note");
+            changeAndLeave("საათის ფასი 1", "6");
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(72);
+            expect(field("ძველი საათის ფასი 1")).toHaveTextContent("ძველი: 5.8333");
+            expect(field("ძველი 4 კვირის გადასახადი 1")).toHaveTextContent("ძველი: 70");
+            expect(field("ძველი შენიშვნა 1")).toHaveTextContent("ძველი: old note");
+            change("შენიშვნა 1", "new price");
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toEqual({
+                orderType: 8,
+                orderDate: today,
+                groupId: 5,
+                targetGroupId: null,
+                academicYearId: null,
+                groupCode: null,
+                courseId: null,
+                groupSizeId: null,
+                studentStatusId: null,
+                voidDate: null,
+                teachers: [],
+                students: [
+                    {
+                        id: 0,
+                        studentContractId: 20,
+                        fourWeekHours: null,
+                        fourWeekFee: 72,
+                        oneHourFee: 6,
+                        hoursCoefficient: 1,
+                        note: "new price",
+                        startDate: null,
+                        endDate: null,
+                    },
+                ],
+                dayTimePlaces: [],
+            });
+        });
+
+        it("recalculates the fee with a new coefficient", async () => {
+            serve();
+            renderEditor("/editor?orderType=8&groupId=5");
+            fireEvent.click(await screen.findByLabelText("შეცვლა: Gamma Gia / 6.001"));
+
+            changeAndLeave("კოეფიციენტი 1", "0.5");
+
+            expect(field("4 კვირის საათები 1")).toHaveTextContent("6");
+            expect(field("ძველი 4 კვირის საათები 1")).toHaveTextContent("ძველი: 12");
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(34.9998);
+        });
+
+        it("loads a saved order's line", async () => {
+            const calls = serve({ orders: [feesOrder] });
+            renderEditor("/editor/38");
+            const checkbox = await screen.findByLabelText("შეცვლა: Gamma Gia / 6.001");
+
+            expect(checkbox).toBeChecked();
+            expect(field("საათის ფასი 1")).toHaveValue(6);
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(72);
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toMatchObject({ students: [{ id: 81, oneHourFee: 6, note: "new price" }] });
+        });
+    });
+
+    describe("salary scheme change (9)", () => {
+        // D189: the current teacher with a new scheme
+        it("changes the current teacher's scheme", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=9&groupId=5");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            expect(field("მასწავლებელი / კონტრაქტი")).toHaveValue("Alpha Ann / T3.01");
+            expect(field("ძველი სქემა")).toHaveValue("10.00-12.50");
+            change("ახალი სქემა", "11");
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toMatchObject({
+                orderType: 9,
+                groupId: 5,
+                teachers: [{ id: 0, teacherContractId: 5, salarySchemaId: 11, startDate: null, endDate: null }],
+                students: [],
+                dayTimePlaces: [],
+            });
+        });
+
+        it("warns when the new scheme is the current one", async () => {
+            serve();
+            renderEditor("/editor?orderType=9&groupId=5");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            change("ახალი სქემა", "8");
+
+            expect(screen.getByText("მასწავლებელს ამ ჯგუფში ეს ხელფასის სქემა უკვე აქვს")).toBeInTheDocument();
+        });
+
+        it("warns when the group has no teacher on the order date", async () => {
+            serve({
+                lookups: (call) =>
+                    call.url.includes("grpId=5")
+                        ? { status: 200, body: { ...editLookupsFor(call.url), group: { ...group1201, teachers: [] } } }
+                        : undefined,
+            });
+            renderEditor("/editor?orderType=9&groupId=5");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            expect(field("მასწავლებელი / კონტრაქტი")).toHaveValue("არ ჰყავს");
+            expect(screen.getByText("ჯგუფს ბრძანების თარიღზე მასწავლებელი არ ჰყავს")).toBeInTheDocument();
+        });
+    });
+
+    describe("weekly hours change (10)", () => {
+        const monday = nextWeekDay(1);
+
+        // D209: the new schedule and every current student; the hours by the formula, the one hour fee stays
+        it("changes the schedule and every student's hours and fee", async () => {
+            const calls = serve();
+            renderEditor("/editor?orderType=10&groupId=5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+            change("ბრძანების თარიღი", formatDate(monday));
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            //every current student, without a check box
+            expect(screen.queryByLabelText(/Gamma Gia/)).not.toBeInTheDocument();
+            expect(field("საათის ფასი 1")).toHaveValue(5.8333);
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(70);
+            change("საათები 1", "2.5");
+
+            expect(screen.getByText("ახალი განრიგი (კვირის საათები: ძველი 3, ახალი 4)")).toBeInTheDocument();
+            expect(field("4 კვირის საათები 1")).toHaveTextContent("16");
+            expect(field("ძველი 4 კვირის საათები 1")).toHaveTextContent("ძველი: 12");
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(93.3328);
+            expect(field("საათის ფასი 1")).toHaveValue(5.8333);
+            //10 changes the weekly hours: no sum warning
+            expect(screen.queryByText(/უცვლელი უნდა დარჩეს/)).not.toBeInTheDocument();
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toMatchObject({
+                orderType: 10,
+                orderDate: monday,
+                groupId: 5,
+                teachers: [],
+                students: [
+                    {
+                        id: 0,
+                        studentContractId: 20,
+                        fourWeekHours: null,
+                        fourWeekFee: 93.3328,
+                        oneHourFee: 5.8333,
+                        hoursCoefficient: 1,
+                        note: "old note",
+                    },
+                ],
+                dayTimePlaces: [
+                    { id: 0, weekDayId: 1, hoursCount: 2.5 },
+                    { id: 0, weekDayId: 3, hoursCount: 1.5 },
+                ],
+            });
+        });
+
+        // the group's hours on another date do not count: the students' hours come from the order's own schedule
+        it("keeps the students' fees when the group's hours change with the date", async () => {
+            serve({
+                lookups: (call) =>
+                    call.url.includes(`orderDate=${monday}`)
+                        ? { status: 200, body: { ...editLookupsFor(call.url), group: { ...group1201, weeklyHours: 2 } } }
+                        : undefined,
+            });
+            renderEditor("/editor?orderType=10&groupId=5");
+            await waitFor(() => expect(field("კვირის დღე 2")).toHaveValue("3"));
+            change("საათები 1", "2.5");
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(93.3328);
+
+            change("ბრძანების თარიღი", formatDate(monday));
+
+            await waitFor(() => expect(screen.getByText(/კვირის საათები: ძველი 2, ახალი 4/)).toBeInTheDocument());
+            expect(field("4 კვირის გადასახადი 1")).toHaveValue(93.3328);
+        });
+
+        it("loads a saved order's schedule and students with their lines' ids", async () => {
+            const calls = serve({ orders: [hoursOrder] });
+            renderEditor("/editor/40");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            await waitFor(() => expect(field("4 კვირის გადასახადი 1")).toHaveValue(93.3328));
+            expect(field("4 კვირის საათები 1")).toHaveTextContent("16");
+            fireEvent.click(saveButton());
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0].body).toMatchObject({
+                students: [{ id: 91, fourWeekFee: 93.3328 }],
+                dayTimePlaces: [{ id: 92 }, { id: 93 }],
+            });
         });
     });
 });

@@ -31,15 +31,23 @@ import {
     isCreateOrderPaused,
     newGroupOrderForm,
     repeatedWeekDayKeys,
+    usesOwnScheduleHours,
+    withGroupState,
     withLinesWeeklyHours,
 } from "./groupOrderForm";
+import {
+    hasInitialOrderOverlaps,
+    initialGroupFirstActiveDay,
+    initialOrderDate,
+    initialOrderOverlaps,
+} from "./initialGroupOrderForm";
 import { groupOrderEditability } from "./groupOrderEditability";
 import {
     createOrderPauseMessage,
     deleteOrderConfirmText,
     groupOrderStatusText,
 } from "./groupOrderMessages";
-import { editorGroupOrderTypes, GroupOrderType, groupOrderTypeName } from "./groupOrderTypes";
+import { GroupOrderType, groupOrderTypeName, groupOrderTypes } from "./groupOrderTypes";
 import {
     groupOrdersMenuKey,
     newGroupOrderParams,
@@ -48,10 +56,11 @@ import {
 } from "./groupOrdersMenu";
 import CreateGroupOrderFields from "./CreateGroupOrderFields";
 import GroupChangeOrderFields from "./GroupChangeOrderFields";
+import InitialGroupOrderFields from "./InitialGroupOrderFields";
 
 //ბრძანების რედაქტორი (GROUP_ORDERS.md §4): საერთო ველები (თარიღი, ნომერი, გამოცემის თარიღი, სტატუსი) და ტიპის ნაწილი.
 //ახალი ბრძანება: /groupOrderEdit?orderType=N[&groupId=M], შენახული: /groupOrderEdit/:orderId. შეცვლა აღარ შეიძლება
-//(თარიღის ან უფლების გამო, D184) ან ტიპი რედაქტორში ჯერ არ არის: ბრძანება მხოლოდ სანახავია
+//(თარიღის ან უფლების გამო, D184) ან ტიპი უცნობია: ბრძანება მხოლოდ სანახავია
 const GroupOrderEdit: FC = () => {
     const { orderId: orderIdParam } = useParams<{ orderId: string }>();
     const orderId = orderIdParam ? Number(orderIdParam) : undefined;
@@ -87,7 +96,8 @@ const GroupOrderEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     const orderType = orderId === undefined ? newOrderType : (order?.orderType ?? null);
-    const isEditorType = orderType !== null && editorGroupOrderTypes.includes(orderType);
+    //უცნობი ტიპი (ახალი სერვერიდან) მხოლოდ საერთო ველებით ჩანს
+    const isEditorType = orderType !== null && groupOrderTypes.includes(orderType);
 
     //ცნობარები ფორმის მიხედვით: წლის ჯგუფები და კონტრაქტები, ჯგუფების მდგომარეობა, ნაგულისხმევი ტარიფი, კოდის
     //შეთავაზება. მდგომარეობა სხვა მომხმარებლის ბრძანებებზეა დამოკიდებული, ამიტომ ყოველ გახსნაზე იტვირთება
@@ -154,8 +164,19 @@ const GroupOrderEdit: FC = () => {
         );
     }, [groupState]);
 
-    //ხაზების კვირის საათები (3, 5): ჯგუფის ან გადაყვანის სამიზნის განრიგიდან. მათი ცვლილება ხაზების გადასახადს
-    //გადაითვლის (D187)
+    //ჯგუფის მდგომარეობა ფორმაში: 6-ისა და 10-ის ახალი განრიგი ნაგულისხმევად მოქმედია, 10-ში ყველა მოქმედი მოსწავლეა,
+    //9-ში მოქმედი მასწავლებელი (withGroupState). სხვა ჯგუფის მდგომარეობა (ჯგუფი ახლახან შეიცვალა) არ გამოიყენება
+    useEffect(() => {
+        if (!groupState) return;
+        setForm((f) =>
+            f && f.groupId === groupState.grpId.toString()
+                ? withGroupState(f, groupState, savedLines)
+                : f
+        );
+    }, [groupState, savedLines]);
+
+    //ხაზების კვირის საათები (3, 5, 8): ჯგუფის ან გადაყვანის სამიზნის განრიგიდან. მათი ცვლილება ხაზების გადასახადს
+    //გადაითვლის (D187). შექმნისა და კვირის საათების ბრძანებაში საათებს საკუთარი განრიგი იძლევა
     const linesWeeklyHours =
         orderType === GroupOrderType.TransferStudents
             ? currentLookups?.targetGroup?.weeklyHours
@@ -163,9 +184,7 @@ const GroupOrderEdit: FC = () => {
     useEffect(() => {
         if (linesWeeklyHours === undefined) return;
         setForm((f) =>
-            f && f.orderType !== GroupOrderType.CreateGroup
-                ? withLinesWeeklyHours(f, linesWeeklyHours)
-                : f
+            f && !usesOwnScheduleHours(f.orderType) ? withLinesWeeklyHours(f, linesWeeklyHours) : f
         );
     }, [linesWeeklyHours]);
 
@@ -222,10 +241,17 @@ const GroupOrderEdit: FC = () => {
     const readOnly = !isEditorType || editability.readOnly;
     const saving = creating || updating;
     const lookupsErrors = editLookupsError ? buildErrorMessage(editLookupsError) : [];
+    const isInitialOrder = form.orderType === GroupOrderType.Initial;
     const isCreateOrder = form.orderType === GroupOrderType.CreateGroup;
     const pauseMessage = isCreateOrder
         ? createOrderPauseMessage(order?.isPaused, isCreateOrderPaused(form))
         : null;
+    const initialOverlaps = isInitialOrder ? initialOrderOverlaps(form) : null;
+    //ახალი განრიგის ყველა სტრიქონი ბრძანების თარიღიდან იწყება (1, 6, 10)
+    const hasNewSchedule =
+        isCreateOrder ||
+        form.orderType === GroupOrderType.ChangeSchedule ||
+        form.orderType === GroupOrderType.ChangeWeeklyHours;
 
     //შეთავაზება მხოლოდ ცარიელ კოდს ავსებს: კოდი შეიძლება მის მოსვლამდეც აიკრიფოს
     function changeStudentStatus(studentStatusId: string) {
@@ -236,8 +262,9 @@ const GroupOrderEdit: FC = () => {
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
         if (!form) return;
-        //ერთი კვირის დღე ორჯერ: გაფრთხილება განრიგთან უკვე ჩანს, სერვერიც უარს იტყოდა (D55)
-        if (isCreateOrder && repeatedWeekDayKeys(form.dayTimePlaces).size > 0) return;
+        //ერთი კვირის დღე ორჯერ ან გადამფარავი პერიოდები: გაფრთხილება სტრიქონებთან უკვე ჩანს, სერვერიც უარს იტყოდა (D55)
+        if (hasNewSchedule && repeatedWeekDayKeys(form.dayTimePlaces).size > 0) return;
+        if (initialOverlaps && hasInitialOrderOverlaps(initialOverlaps)) return;
         dispatch(clearAlert(EAlertKind.ApiMutation));
         const request = groupOrderFormToRequest(form);
         try {
@@ -295,7 +322,7 @@ const GroupOrderEdit: FC = () => {
 
             {!isEditorType && (
                 <Alert variant="info">
-                    ამ ტიპის ბრძანება რედაქტორში ჯერ არ იცვლება: ჩანს მხოლოდ მისი საერთო ველები
+                    ამ ტიპის ბრძანება რედაქტორში არ იცვლება: ჩანს მხოლოდ მისი საერთო ველები
                 </Alert>
             )}
             {isEditorType && editability.reason && (
@@ -307,15 +334,20 @@ const GroupOrderEdit: FC = () => {
                     <Col sm="2">
                         <Form.Group className="mb-2">
                             <Form.Label htmlFor="orderDate">ბრძანების თარიღი</Form.Label>
+                            {/* D222: საწყისი ბრძანების თარიღი ჯგუფის პირველი მოქმედი დღეა და სტრიქონებით ითვლება */}
                             <DateInput
                                 id="orderDate"
                                 required
+                                disabled={isInitialOrder}
                                 min={readOnly ? undefined : editability.minOrderDate}
-                                value={form.orderDate}
+                                value={isInitialOrder ? initialOrderDate(form) : form.orderDate}
                                 onChange={(orderDate) =>
                                     setForm((f) => (f ? { ...f, orderDate } : f))
                                 }
                             />
+                            {isInitialOrder && (
+                                <Form.Text>ჯგუფის პირველი მოქმედი დღე</Form.Text>
+                            )}
                         </Form.Group>
                     </Col>
                     <Col sm="2">{plainField("orderNumber", "ნომერი", order?.number ?? "")}</Col>
@@ -336,6 +368,23 @@ const GroupOrderEdit: FC = () => {
                     </Alert>
                 ))}
 
+                {isEditorType && isInitialOrder && initialOverlaps && (
+                    <>
+                        {initialGroupFirstActiveDay(form) === null && (
+                            <Alert variant="warning">
+                                სტრიქონებით ჯგუფი არცერთ დღეს არ არის მოქმედი: ბრძანების თარიღი არ
+                                იცვლება
+                            </Alert>
+                        )}
+                        <InitialGroupOrderFields
+                            form={form}
+                            lookups={lookups}
+                            contracts={editLookups?.studentContracts}
+                            overlaps={initialOverlaps}
+                            setForm={(change) => setForm((f) => (f ? change(f) : f))}
+                        />
+                    </>
+                )}
                 {isEditorType && isCreateOrder && (
                     <>
                         {pauseMessage && <Alert variant="warning">{pauseMessage}</Alert>}
@@ -349,7 +398,7 @@ const GroupOrderEdit: FC = () => {
                         />
                     </>
                 )}
-                {isEditorType && !isCreateOrder && (
+                {isEditorType && !isCreateOrder && !isInitialOrder && (
                     <GroupChangeOrderFields
                         form={form}
                         lookups={lookups}

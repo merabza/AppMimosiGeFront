@@ -40,16 +40,6 @@ export const newGroupOrderTypes: readonly number[] = groupOrderTypes.filter(
     (orderType) => orderType !== initialGroupOrderType
 );
 
-//ტიპები, რომლებსაც რედაქტორი ცვლის; დანარჩენი ბრძანება მხოლოდ საერთო ველებით ჩანს
-export const editorGroupOrderTypes: readonly number[] = [
-    GroupOrderType.CreateGroup,
-    GroupOrderType.ChangeTeacher,
-    GroupOrderType.AddStudents,
-    GroupOrderType.RemoveStudents,
-    GroupOrderType.TransferStudents,
-    GroupOrderType.CloseGroup,
-];
-
 //უცნობი ტიპი (ახალი სერვერიდან) თავისი რიცხვით ჩანს
 export function groupOrderTypeName(orderType: number): string {
     return groupOrderTypeNames[orderType] ?? `${orderType}`;

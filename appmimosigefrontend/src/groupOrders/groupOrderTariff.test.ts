@@ -10,6 +10,7 @@ import {
     type IOrderTariffFields,
     orderFourWeekHours,
     parseFormNumber,
+    rowTariff,
     studentTariffCaptions,
     withDefaultTariff,
 } from "./groupOrderTariff";
@@ -190,5 +191,25 @@ describe("withDefaultTariff", () => {
 
     it("takes the tariff as it is when there is no schedule yet", () => {
         expect(withDefaultTariff(line("", "", ""), tariff(), 0)).toEqual(line("1", "5.8333", "70"));
+    });
+});
+
+describe("rowTariff", () => {
+    // D189, D209: the new tariff of a fee or weekly hours change starts as the row's
+    it("takes a group row's tariff", () => {
+        expect(
+            rowTariff({
+                id: 200,
+                studentContractId: 20,
+                studentContractName: "Gamma Gia / 6.001",
+                fourWeekHours: 6,
+                fourWeekFee: 35,
+                oneHourFee: 5.8333,
+                hoursCoefficient: 0.5,
+                startDate: "2026-09-01T00:00:00",
+                endDate: null,
+                note: "old note",
+            })
+        ).toEqual(tariff({ fourWeekHours: 6, fourWeekFee: 35, hoursCoefficient: 0.5 }));
     });
 });

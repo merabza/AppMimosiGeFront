@@ -1,6 +1,7 @@
 //groupOrderTariff.ts
 
 import type { IGroupOrderStudentTariff } from "../redux/types/groupOrdersTypes";
+import type { IGroupStudent } from "../redux/types/groupsTypes";
 
 //მოსწავლის ხაზის ტარიფი ფორმაში. რიცხვები სტრიქონებადაა, რომ აკრეფისას "7." და ცარიელი მნიშვნელობა არ დაიკარგოს.
 //4 კვირის საათები ხაზში არ არის: მათ ფორმულა იძლევა და მხოლოდ ჩანს (D187)
@@ -21,7 +22,7 @@ export const studentTariffCaptions = [
 const weeksInFourWeeks = 4;
 
 //საათების შედარების ზღვარი, როგორც სერვერზე (GeneratorHours.Tolerance, D153)
-const hoursTolerance = 0.0001;
+export const hoursTolerance = 0.0001;
 
 //"" და არასწორი -> null; ათწილადი მძიმითაც იკრიფება
 export function parseFormNumber(value: string): number | null {
@@ -103,4 +104,16 @@ export function withDefaultTariff<T extends IOrderTariffFields>(
     const hours = orderFourWeekHours(defaults.hoursCoefficient, weeklyHours);
     if (hours === null || Math.abs(hours - tariff.fourWeekHours) <= hoursTolerance) return defaults;
     return afterOneHourFeeChange(defaults, hours);
+}
+
+//ჯგუფის მოქმედი სტრიქონის ტარიფი: საფასურისა (8) და კვირის საათების (10) ბრძანებაში ახალი ტარიფი ნაგულისხმევად
+//ძველია, გადასახადი კი ფორმულის საათებით ითვლება, თუ ისინი სტრიქონისას არ ემთხვევა (withDefaultTariff)
+export function rowTariff(row: IGroupStudent): IGroupOrderStudentTariff {
+    return {
+        studentContractId: row.studentContractId,
+        fourWeekHours: row.fourWeekHours,
+        fourWeekFee: row.fourWeekFee,
+        oneHourFee: row.oneHourFee,
+        hoursCoefficient: row.hoursCoefficient,
+    };
 }

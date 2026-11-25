@@ -13,6 +13,8 @@ import {
     checkCurrentStudent,
     type IGroupOrderForm,
     type IOrderStudentLine,
+    isNewScheduleReady,
+    scheduleWeeklyHours,
     uncheckCurrentStudent,
     withAcademicYear,
     withGroup,
@@ -22,6 +24,8 @@ import GroupOrderGroupState from "./GroupOrderGroupState";
 import GroupOrderTeacherFields from "./GroupOrderTeacherFields";
 import GroupOrderStudentLines from "./GroupOrderStudentLines";
 import GroupOrderCurrentStudents from "./GroupOrderCurrentStudents";
+import GroupOrderScheduleFields from "./GroupOrderScheduleFields";
+import GroupOrderSchemeFields from "./GroupOrderSchemeFields";
 
 type GroupChangeOrderFieldsProps = {
     form: IGroupOrderForm;
@@ -31,13 +35,13 @@ type GroupChangeOrderFieldsProps = {
     contracts: IGroupStudentContractLookup[] | undefined;
     //ცნობარები ფორმის ახლანდელი პარამეტრებით: ჯგუფების მდგომარეობა და ნაგულისხმევი ტარიფი; undefined, სანამ იტვირთება
     current: IGroupOrderFormLookups | undefined;
-    //შენახული ბრძანების ხაზები (4, 5)
+    //შენახული ბრძანების ხაზები (4, 5, 8)
     savedLines: IOrderStudentLine[];
     setForm: (change: (form: IGroupOrderForm) => IGroupOrderForm) => void;
 };
 
-//ჯგუფის ბრძანებები 2–5 და 7: სიის წელი და ჯგუფი (გადაყვანისას სამიზნეც), ჯგუფის მდგომარეობა ბრძანების თარიღზე და
-//ტიპის ნაწილი. ჯგუფებში ჩანს მხოლოდ ის, ვისაც ბრძანება შეიძლება (D202); გადაყვანის სამიზნე იმავე წლისა და საგნისაა და
+//ჯგუფის ბრძანებები 2–10: სიის წელი და ჯგუფი (გადაყვანისას სამიზნეც), ჯგუფის მდგომარეობა ბრძანების თარიღზე და ტიპის
+//ნაწილი. ჯგუფებში ჩანს მხოლოდ ის, ვისაც ბრძანება შეიძლება (D202); გადაყვანის სამიზნე იმავე წლისა და საგნისაა და
 //ბრძანების თარიღზე დახურული არ არის (D190)
 const GroupChangeOrderFields: FC<GroupChangeOrderFieldsProps> = (props) => {
     const { form, lookups, groups, contracts, current, savedLines, setForm } = props;
@@ -92,6 +96,15 @@ const GroupChangeOrderFields: FC<GroupChangeOrderFieldsProps> = (props) => {
             (t) => t.teacherContractId.toString() === form.teacher.teacherContractId
         ) ?? false;
     const alreadyInGroup = group ? alreadyInGroupKeys(form.students, group.students) : new Set<number>();
+    const changeLine = (line: IOrderStudentLine) =>
+        setForm((f) => ({
+            ...f,
+            students: f.students.map((l) => (l.key === line.key ? line : l)),
+        }));
+    const uncheck = (studentContractId: string) =>
+        setForm((f) => uncheckCurrentStudent(f, studentContractId));
+    //6, 10: ახალი განრიგი ჯგუფის ჩატვირთულ მოქმედს ჯერ არ მიჰყვება
+    const scheduleIsReady = group !== null && isNewScheduleReady(form, group);
 
     return (
         <>
@@ -198,15 +211,8 @@ const GroupChangeOrderFields: FC<GroupChangeOrderFieldsProps> = (props) => {
                     onCheck={(student) =>
                         setForm((f) => checkCurrentStudent(f, student, savedLines, []))
                     }
-                    onUncheck={(studentContractId) =>
-                        setForm((f) => uncheckCurrentStudent(f, studentContractId))
-                    }
-                    onLineChange={(line) =>
-                        setForm((f) => ({
-                            ...f,
-                            students: f.students.map((l) => (l.key === line.key ? line : l)),
-                        }))
-                    }
+                    onUncheck={uncheck}
+                    onLineChange={changeLine}
                 />
             )}
 
@@ -222,22 +228,68 @@ const GroupChangeOrderFields: FC<GroupChangeOrderFieldsProps> = (props) => {
                             checkCurrentStudent(f, student, savedLines, current?.studentTariffs ?? [])
                         )
                     }
-                    onUncheck={(studentContractId) =>
-                        setForm((f) => uncheckCurrentStudent(f, studentContractId))
-                    }
-                    onLineChange={(line) =>
-                        setForm((f) => ({
-                            ...f,
-                            students: f.students.map((l) => (l.key === line.key ? line : l)),
-                        }))
-                    }
+                    onUncheck={uncheck}
+                    onLineChange={changeLine}
                 />
             )}
+
+            {scheduleIsReady &&
+                (type === GroupOrderType.ChangeSchedule ||
+                    type === GroupOrderType.ChangeWeeklyHours) && (
+                    <GroupOrderScheduleFields
+                        form={form}
+                        lookups={lookups}
+                        group={group}
+                        setForm={setForm}
+                    />
+                )}
 
             {group && type === GroupOrderType.CloseGroup && (
                 <Alert variant="info">
                     ჯგუფი დაიხურება ბრძანების თარიღით: ამ დღიდან მას გაკვეთილი აღარ ექნება
                 </Alert>
+            )}
+
+            {/* D189: ახალი ტარიფი ნაგულისხმევად ძველია; მხოლოდ შენიშვნის ცვლილება სტრიქონს არ ყოფს */}
+            {group && type === GroupOrderType.ChangeStudentFees && form.linesWeeklyHours !== null && (
+                <GroupOrderCurrentStudents
+                    currentStudents={group.students}
+                    lines={form.students}
+                    action="შეცვლა"
+                    withTariff
+                    showCurrent
+                    weeklyHours={form.linesWeeklyHours}
+                    onCheck={(student) =>
+                        setForm((f) => checkCurrentStudent(f, student, savedLines, []))
+                    }
+                    onUncheck={uncheck}
+                    onLineChange={changeLine}
+                />
+            )}
+
+            {group && type === GroupOrderType.ChangeSalaryScheme && (
+                <GroupOrderSchemeFields
+                    teacher={form.teacher}
+                    lookups={lookups}
+                    group={group}
+                    onChange={(teacher) => setForm((f) => ({ ...f, teacher }))}
+                />
+            )}
+
+            {/* D209: ყველა მოქმედი მოსწავლე, საათები ახალი განრიგით, ფასი ნაგულისხმევად ძველი */}
+            {scheduleIsReady && type === GroupOrderType.ChangeWeeklyHours && (
+                <>
+                    <h6 className="mt-3">მოსწავლეები</h6>
+                    <GroupOrderCurrentStudents
+                        currentStudents={group.students}
+                        lines={form.students}
+                        action={null}
+                        withTariff
+                        showCurrent
+                        weeklyHours={scheduleWeeklyHours(form.dayTimePlaces)}
+                        onLineChange={changeLine}
+                    />
+                </>
             )}
         </>
     );

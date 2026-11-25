@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-    editorGroupOrderTypes,
     GroupOrderType,
     groupOrderTypeName,
     groupOrderTypes,
@@ -36,10 +35,6 @@ describe("groupOrderTypes", () => {
             ChangeSalaryScheme: 9,
             ChangeWeeklyHours: 10,
         });
-    });
-
-    it("edits the orders 1–5 and 7", () => {
-        expect(editorGroupOrderTypes).toEqual([1, 2, 3, 4, 5, 7]);
     });
 });
 

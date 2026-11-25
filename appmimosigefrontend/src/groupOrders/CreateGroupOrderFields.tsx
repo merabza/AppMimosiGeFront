@@ -1,26 +1,22 @@
 //CreateGroupOrderFields.tsx
 
 import type { FC } from "react";
-import { Col, Form, Row } from "react-bootstrap";
 import type {
     IGroupOrderFormLookups,
     IGroupOrderStudentTariff,
 } from "../redux/types/groupOrdersTypes";
 import type { IGroupStudentContractLookup } from "../redux/types/groupsTypes";
-import type { ILookupItem } from "../redux/types/studentContractsTypes";
 import GroupDayTimePlacesTab from "../groups/GroupDayTimePlacesTab";
 import {
     formWeeklyHours,
     type IGroupOrderForm,
     repeatedWeekDayKeys,
-    withAcademicYear,
     withDayTimePlaces,
 } from "./groupOrderForm";
 import { formatHours } from "./groupOrderTariff";
+import GroupOrderGroupFields from "./GroupOrderGroupFields";
 import GroupOrderTeacherFields from "./GroupOrderTeacherFields";
 import GroupOrderStudentLines from "./GroupOrderStudentLines";
-
-type GroupFieldName = "academicYearId" | "studentStatusId" | "courseId" | "groupSizeId";
 
 type CreateGroupOrderFieldsProps = {
     form: IGroupOrderForm;
@@ -40,76 +36,14 @@ const CreateGroupOrderFields: FC<CreateGroupOrderFieldsProps> = (props) => {
     const { form, lookups, contracts, tariffs, setForm, onStudentStatusChange } = props;
     const weeklyHours = formWeeklyHours(form);
 
-    const lookupSelect = (
-        field: GroupFieldName,
-        caption: string,
-        items: ILookupItem[],
-        onChange: (value: string) => void
-    ) => (
-        <Form.Group className="mb-2">
-            <Form.Label htmlFor={field}>{caption}</Form.Label>
-            <Form.Select
-                id={field}
-                required
-                value={form[field]}
-                onChange={(e) => onChange(e.target.value)}
-            >
-                <option value="">-- აირჩიეთ --</option>
-                {items.map((item) => (
-                    <option key={item.id} value={item.id}>
-                        {item.name}
-                    </option>
-                ))}
-            </Form.Select>
-        </Form.Group>
-    );
-
-    const setField = (field: GroupFieldName) => (value: string) =>
-        setForm((f) => ({ ...f, [field]: value }));
-
     return (
         <>
-            <Row>
-                <Col sm="2">
-                    {lookupSelect("academicYearId", "სასწ. წელი", lookups.academicYears, (value) =>
-                        setForm((f) => withAcademicYear(f, value))
-                    )}
-                </Col>
-                <Col sm="3">
-                    {lookupSelect(
-                        "studentStatusId",
-                        "მოსწავლის სტატუსი",
-                        lookups.studentStatuses,
-                        onStudentStatusChange
-                    )}
-                </Col>
-                <Col sm="2">
-                    <Form.Group className="mb-2">
-                        <Form.Label htmlFor="groupCode">ჯგუფის კოდი</Form.Label>
-                        <Form.Control
-                            id="groupCode"
-                            required
-                            maxLength={5}
-                            value={form.groupCode}
-                            onChange={(e) => {
-                                const groupCode = e.target.value;
-                                setForm((f) => ({ ...f, groupCode }));
-                            }}
-                        />
-                    </Form.Group>
-                </Col>
-                <Col sm="3">
-                    {lookupSelect("courseId", "საგანი", lookups.courses, setField("courseId"))}
-                </Col>
-                <Col sm="2">
-                    {lookupSelect(
-                        "groupSizeId",
-                        "ჯგუფის ზომა",
-                        lookups.groupSizes,
-                        setField("groupSizeId")
-                    )}
-                </Col>
-            </Row>
+            <GroupOrderGroupFields
+                form={form}
+                lookups={lookups}
+                setForm={setForm}
+                onStudentStatusChange={onStudentStatusChange}
+            />
 
             <h6 className="mt-2">მასწავლებელი</h6>
             <GroupOrderTeacherFields

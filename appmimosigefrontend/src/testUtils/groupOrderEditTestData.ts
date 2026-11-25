@@ -24,6 +24,15 @@ export const nextWeek = addDays(today, 7);
 export const yesterday = addDays(today, -1);
 export const tomorrow = dayAfter(today)!;
 
+// the first day after today on the week day (1 = Monday … 7 = Sunday), for the schedule orders' week day rule (D188)
+export function nextWeekDay(weekDayId: number): string {
+    for (let days = 1; ; days++) {
+        const date = addDays(today, days);
+        const [year, month, day] = date.split("-").map(Number);
+        if (((new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7) + 1 === weekDayId) return date;
+    }
+}
+
 // the lookups without parameters: the lists and the current year
 export const baseLookups: IGroupOrderFormLookups = {
     currentAcademicYearId: 11,
@@ -53,6 +62,7 @@ export const baseLookups: IGroupOrderFormLookups = {
     ],
     weekDays: [
         { id: 1, name: "ორშაბათი" },
+        { id: 2, name: "სამშაბათი" },
         { id: 3, name: "ოთხშაბათი" },
     ],
     lessonStartTimes: [
@@ -289,6 +299,121 @@ export const createOrder: IGroupOrder = groupOrder({
     ],
     dayTimePlaces: [
         { id: 53, weekDayId: 1, lessonStartTimeId: 17, hoursCount: 2, roomId: 1, startDate: null, endDate: null },
+    ],
+});
+
+// the initial order of 1201 (D196): every row with its dates, a finished teacher row too; the students' hours are stored
+export const initialOrder: IGroupOrder = groupOrder({
+    id: 30,
+    orderType: 0,
+    number: null,
+    issueDate: null,
+    orderDate: "2026-09-01T00:00:00",
+    groupCode: "1201",
+    courseId: 3,
+    groupSizeId: 4,
+    studentStatusId: 2,
+    organizationName: null,
+    signerTitle: null,
+    signerName: null,
+    createdByUserName: "admin",
+    teachers: [
+        { id: 61, teacherContractId: 6, salarySchemaId: 11, startDate: "2026-09-01T00:00:00", endDate: "2026-10-01T00:00:00" },
+        { id: 62, teacherContractId: 5, salarySchemaId: 8, startDate: "2026-10-01T00:00:00", endDate: null },
+    ],
+    students: [
+        {
+            id: 63,
+            studentContractId: 20,
+            studentContractName: "Gamma Gia / 6.001",
+            fourWeekHours: 12,
+            fourWeekFee: 70,
+            oneHourFee: 5.8333,
+            hoursCoefficient: 1,
+            note: "old note",
+            startDate: "2026-09-01T00:00:00",
+            endDate: null,
+        },
+    ],
+    dayTimePlaces: [
+        {
+            id: 64,
+            weekDayId: 1,
+            lessonStartTimeId: 19,
+            hoursCount: 1.5,
+            roomId: 1,
+            startDate: "2026-09-01T00:00:00",
+            endDate: null,
+        },
+        {
+            id: 65,
+            weekDayId: 3,
+            lessonStartTimeId: 17,
+            hoursCount: 1.5,
+            roomId: 2,
+            startDate: "2026-09-01T00:00:00",
+            endDate: null,
+        },
+    ],
+});
+
+// a schedule change of 1201 on a Monday: Wednesday's lesson moves to 17:00
+export const scheduleOrder: IGroupOrder = groupOrder({
+    id: 36,
+    orderType: 6,
+    number: "26.18",
+    orderDate: `${nextWeekDay(1)}T00:00:00`,
+    students: [],
+    dayTimePlaces: [
+        { id: 71, weekDayId: 1, lessonStartTimeId: 19, hoursCount: 1.5, roomId: 1, startDate: null, endDate: null },
+        { id: 72, weekDayId: 3, lessonStartTimeId: 19, hoursCount: 1.5, roomId: 2, startDate: null, endDate: null },
+    ],
+});
+
+// a fee change of student 20 in 1201
+export const feesOrder: IGroupOrder = groupOrder({
+    id: 38,
+    orderType: 8,
+    number: "26.19",
+    students: [
+        {
+            id: 81,
+            studentContractId: 20,
+            studentContractName: "Gamma Gia / 6.001",
+            fourWeekHours: 12,
+            fourWeekFee: 72,
+            oneHourFee: 6,
+            hoursCoefficient: 1,
+            note: "new price",
+            startDate: null,
+            endDate: null,
+        },
+    ],
+});
+
+// a weekly hours change of 1201 on a Monday: Monday's lesson is 2.5 hours, so the week has 4
+export const hoursOrder: IGroupOrder = groupOrder({
+    id: 40,
+    orderType: 10,
+    number: "26.21",
+    orderDate: `${nextWeekDay(1)}T00:00:00`,
+    students: [
+        {
+            id: 91,
+            studentContractId: 20,
+            studentContractName: "Gamma Gia / 6.001",
+            fourWeekHours: 16,
+            fourWeekFee: 93.3328,
+            oneHourFee: 5.8333,
+            hoursCoefficient: 1,
+            note: "old note",
+            startDate: null,
+            endDate: null,
+        },
+    ],
+    dayTimePlaces: [
+        { id: 92, weekDayId: 1, lessonStartTimeId: 19, hoursCount: 2.5, roomId: 1, startDate: null, endDate: null },
+        { id: 93, weekDayId: 3, lessonStartTimeId: 17, hoursCount: 1.5, roomId: 2, startDate: null, endDate: null },
     ],
 });
 
