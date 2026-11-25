@@ -1,0 +1,155 @@
+//groupOrdersApi.ts
+
+import { createApi } from "@reduxjs/toolkit/query/react";
+import { jwtBaseQuery } from "../../appcarcass/redux/api/jwtBaseQuery";
+import {
+    setAlertApiLoadError,
+    setAlertApiMutationError,
+} from "../../appcarcass/redux/slices/alertSlice";
+import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
+import type { IFilterSortRequest } from "../../appcarcass/grid/GridViewTypes";
+import { encodeFilterSortRequest } from "../../studentContracts/filterSortRequestEncoding";
+import type {
+    IGroupOrder,
+    IGroupOrderFormLookups,
+    IGroupOrderFormLookupsArgs,
+    IGroupOrderPrint,
+    IGroupOrderRequest,
+    IGroupOrdersMode,
+    IGroupOrdersRowsData,
+} from "../types/groupOrdersTypes";
+
+//ჯგუფების ბრძანებები (GROUP_ORDERS.md): endpoint-ები მენიუს პუნქტ "ბრძანებების" უფლებას ამოწმებს (D184)
+const baseUrl = "/grouporders";
+
+//ჩატვირთვის შეცდომები ApiLoad-ში, ცვლილების შეცდომები ApiMutation-ში იწერება (AlertMessages აჩვენებს)
+async function reportLoadError(
+    dispatch: (action: unknown) => unknown,
+    queryFulfilled: Promise<unknown>
+) {
+    try {
+        await queryFulfilled;
+    } catch (error) {
+        dispatch(setAlertApiLoadError(buildErrorMessage(error)));
+    }
+}
+
+async function reportMutationError(
+    dispatch: (action: unknown) => unknown,
+    queryFulfilled: Promise<unknown>
+) {
+    try {
+        await queryFulfilled;
+    } catch (error) {
+        dispatch(setAlertApiMutationError(buildErrorMessage(error)));
+    }
+}
+
+//ცნობარების query string: მხოლოდ მითითებული პარამეტრები, მათი რიგით
+export function formLookupsQuery(args: IGroupOrderFormLookupsArgs): string {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(args))
+        if (value !== undefined) params.append(name, String(value));
+    const query = params.toString();
+    return query === "" ? "" : `?${query}`;
+}
+
+export const groupOrdersApi = createApi({
+    reducerPath: "groupOrdersApi",
+    baseQuery: jwtBaseQuery,
+    tagTypes: ["GroupOrders", "GroupOrder"],
+    endpoints: (builder) => ({
+        getGroupOrdersRowsData: builder.query<IGroupOrdersRowsData, IFilterSortRequest>({
+            query: (filterSortRequest) => ({
+                url: `${baseUrl}/rowsdata?filterSortRequest=${encodeFilterSortRequest(
+                    filterSortRequest
+                )}`,
+            }),
+            providesTags: ["GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportLoadError(dispatch, queryFulfilled),
+        }),
+        //ჯგუფების სია და მათი მდგომარეობა ბრძანებებზეა დამოკიდებული, ამიტომ ბრძანების შენახვისას თავიდან იტვირთება
+        getGroupOrderFormLookups: builder.query<
+            IGroupOrderFormLookups,
+            IGroupOrderFormLookupsArgs
+        >({
+            query: (args) => ({ url: `${baseUrl}/formlookups${formLookupsQuery(args)}` }),
+            providesTags: ["GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportLoadError(dispatch, queryFulfilled),
+        }),
+        getGroupOrdersMode: builder.query<IGroupOrdersMode, void>({
+            query: () => ({ url: `${baseUrl}/mode` }),
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportLoadError(dispatch, queryFulfilled),
+        }),
+        getGroupOrder: builder.query<IGroupOrder, number>({
+            query: (orderId) => ({ url: `${baseUrl}/${orderId}` }),
+            //დახურული ბრძანება ქეშში არ რჩება: ხელახლა გახსნისას ფორმა ქეშის ძველი მონაცემით არ უნდა შეივსოს
+            keepUnusedDataFor: 0,
+            providesTags: (_result, _error, orderId) => [
+                { type: "GroupOrder", id: orderId },
+            ],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportLoadError(dispatch, queryFulfilled),
+        }),
+        //ბეჭდვის ძველი მნიშვნელობები სხვა ბრძანებებზეა დამოკიდებული, ამიტომ ესეც ყოველ გახსნაზე იტვირთება
+        getGroupOrderPrint: builder.query<IGroupOrderPrint, number>({
+            query: (orderId) => ({ url: `${baseUrl}/${orderId}/print` }),
+            keepUnusedDataFor: 0,
+            providesTags: (_result, _error, orderId) => [
+                { type: "GroupOrder", id: orderId },
+            ],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportLoadError(dispatch, queryFulfilled),
+        }),
+        //პასუხი ახალი ბრძანების id-ია
+        createGroupOrder: builder.mutation<number, IGroupOrderRequest>({
+            query: (request) => ({
+                url: baseUrl,
+                method: "POST",
+                body: request,
+            }),
+            invalidatesTags: ["GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
+        updateGroupOrder: builder.mutation<
+            void,
+            { orderId: number; request: IGroupOrderRequest }
+        >({
+            query: ({ orderId, request }) => ({
+                url: `${baseUrl}/${orderId}`,
+                method: "PUT",
+                body: request,
+            }),
+            invalidatesTags: (_result, _error, { orderId }) => [
+                "GroupOrders",
+                { type: "GroupOrder", id: orderId },
+            ],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
+        deleteGroupOrder: builder.mutation<void, number>({
+            query: (orderId) => ({
+                url: `${baseUrl}/${orderId}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
+    }),
+});
+
+export const {
+    useLazyGetGroupOrdersRowsDataQuery,
+    useGetGroupOrderFormLookupsQuery,
+    useGetGroupOrdersModeQuery,
+    useGetGroupOrderQuery,
+    useGetGroupOrderPrintQuery,
+    useCreateGroupOrderMutation,
+    useUpdateGroupOrderMutation,
+    useDeleteGroupOrderMutation,
+} = groupOrdersApi;

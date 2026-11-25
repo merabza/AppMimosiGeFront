@@ -26,6 +26,7 @@ import { userRightsApi } from "../appcarcass/redux/api/userRightsApi";
 import { studentContractsApi } from "./api/studentContractsApi";
 import { teacherContractsApi } from "./api/teacherContractsApi";
 import { groupsApi } from "./api/groupsApi";
+import { groupOrdersApi } from "./api/groupOrdersApi";
 import { lessonGeneratorApi } from "./api/lessonGeneratorApi";
 import { lessonsApi } from "./api/lessonsApi";
 import { paymentsApi } from "./api/paymentsApi";
@@ -50,6 +51,7 @@ export const store = configureStore({
         [studentContractsApi.reducerPath]: studentContractsApi.reducer,
         [teacherContractsApi.reducerPath]: teacherContractsApi.reducer,
         [groupsApi.reducerPath]: groupsApi.reducer,
+        [groupOrdersApi.reducerPath]: groupOrdersApi.reducer,
         [lessonGeneratorApi.reducerPath]: lessonGeneratorApi.reducer,
         [lessonsApi.reducerPath]: lessonsApi.reducer,
         [paymentsApi.reducerPath]: paymentsApi.reducer,
@@ -87,6 +89,7 @@ export const store = configureStore({
             studentContractsApi.middleware,
             teacherContractsApi.middleware,
             groupsApi.middleware,
+            groupOrdersApi.middleware,
             lessonGeneratorApi.middleware,
             lessonsApi.middleware,
             paymentsApi.middleware,
