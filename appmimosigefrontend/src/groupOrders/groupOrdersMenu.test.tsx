@@ -10,6 +10,8 @@ import {
     changePastGroupOrdersClaim,
     groupOrderEditRoute,
     groupOrderEditUrl,
+    groupOrderPrintRoute,
+    groupOrderPrintUrl,
     groupOrdersMenuKey,
     newGroupOrderParams,
     newGroupOrderUrl,
@@ -60,6 +62,11 @@ describe("route keys", () => {
 
     it("builds the editor address of a new order of a group", () => {
         expect(newGroupOrderUrl(7, 5)).toBe("/groupOrderEdit?orderType=7&groupId=5");
+    });
+
+    it("builds the print form address of an order", () => {
+        expect(groupOrderPrintRoute).toBe("groupOrderPrint");
+        expect(groupOrderPrintUrl(21)).toBe("/groupOrderPrint/21");
     });
 });
 

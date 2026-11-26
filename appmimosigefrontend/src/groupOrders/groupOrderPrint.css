@@ -1,0 +1,137 @@
+/* groupOrderPrint.css: ბრძანების ბეჭდვის ფორმა, A4 (D193, GROUP_ORDERS.md §7) */
+
+/* ეკრანზე ფურცელი A4-ის სიგანისაა, ბეჭდვის კიდეებით (@page group-order), ამიტომ ხაზები ისევე იყოფა, როგორც ქაღალდზე */
+.group-order-sheet {
+    width: 210mm;
+    max-width: 100%;
+    padding: 15mm 15mm 15mm 20mm;
+    background-color: #fff;
+    color: #000;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.3);
+    font-size: 12pt;
+    line-height: 1.4;
+}
+
+.group-order-sheet p {
+    margin: 0 0 0.5em;
+}
+
+.group-order-head {
+    text-align: center;
+    font-size: 13pt;
+    font-weight: bold;
+}
+
+.group-order-sheet .group-order-date {
+    text-align: right;
+    margin: 0.5em 0 1em;
+}
+
+.group-order-sheet .group-order-title {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 1em;
+}
+
+.group-order-sheet .group-order-caption {
+    margin: 0.75em 0 0.25em;
+}
+
+/* ჩარჩო და ტექსტი შავია: Bootstrap-ის ღია ნაცრისფერი ჩარჩო ქაღალდზე ძლივს ჩანს. შრიფტი რეპორტების ბეჭდვისაა
+   (reports.css): 11pt-ით 8-ისა და 10-ის 9 სვეტიანი ცხრილი გრძელი სიტყვების შენიშვნით ფურცელზე ფართო ხდებოდა */
+.table.group-order-table {
+    --bs-table-border-color: #000;
+    --bs-table-color: #000;
+    font-size: 10pt;
+    margin-bottom: 0.5em;
+}
+
+.group-order-table th {
+    text-align: center;
+    vertical-align: middle;
+}
+
+/* შექმნის ბრძანების ჯგუფის მონაცემები: წარწერა ერთ ხაზზეა, გრძელი მნიშვნელობა (მასწავლებელი სქემით) კი იყოფა */
+.group-order-fields th,
+.group-order-fields td {
+    vertical-align: top;
+}
+
+.group-order-fields th {
+    font-weight: normal;
+    padding-right: 1em;
+    white-space: nowrap;
+}
+
+.group-order-sheet .group-order-signature {
+    margin-top: 3em;
+}
+
+/* ბეჭდვისას მხოლოდ ფურცელი ჩანს. მენიუების, ღილაკებისა და განლაგების წესები reports.css-ისაა: ორივე გვერდს თავისი
+   აქვს, რომ ერთი მეორის გარეშეც სწორად დაიბეჭდოს */
+@media print {
+    #sidebar,
+    .navbar,
+    .no-print {
+        display: none !important;
+    }
+
+    #layout-content {
+        position: static !important;
+        width: 100% !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+    }
+
+    #root {
+        padding: 0 !important;
+    }
+
+    body {
+        align-items: flex-start !important;
+    }
+
+    .group-order-print {
+        page: group-order;
+    }
+
+    /* კიდეებს @page იძლევა. სიგანე ფურცლის შიგთავსისაა (210 − 20 − 15 მმ): მოკლე ტექსტიანი ბრძანება (მაგ. 7)
+       სხვაგვარად შიგთავსის სიგანეს მიიღებდა და #root-ის margin: auto მას ფურცლის შუაში დასვამდა */
+    .group-order-sheet {
+        width: 175mm;
+        max-width: none;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .group-order-table thead {
+        display: table-header-group;
+    }
+
+    .group-order-table tr {
+        break-inside: avoid;
+    }
+
+    .group-order-sheet .group-order-caption {
+        break-after: avoid;
+    }
+
+    .group-order-sheet .group-order-signature {
+        break-inside: avoid;
+    }
+}
+
+/* ბრაუზერის თავი და ბოლო („Headers and footers“: თარიღი, სათაური, მისამართი, გვერდი) ხელმოსაწერ ბრძანებაზე არ
+   იბეჭდება: Chrome მათ არ ბეჭდავს ფურცლის იმ კიდეზე, სადაც გვერდს თავისი ველი აქვს, თუნდაც ცარიელი */
+@page group-order {
+    size: A4 portrait;
+    margin: 15mm 15mm 15mm 20mm;
+
+    @top-right {
+        content: "";
+    }
+
+    @bottom-right {
+        content: "";
+    }
+}

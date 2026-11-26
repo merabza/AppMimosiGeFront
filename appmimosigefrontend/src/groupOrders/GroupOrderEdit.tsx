@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FC } from "react";
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
-import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Loading from "../appcarcass/common/Loading";
 import AlertMessages from "../appcarcass/common/AlertMessages";
@@ -48,7 +48,9 @@ import {
     groupOrderStatusText,
 } from "./groupOrderMessages";
 import { GroupOrderType, groupOrderTypeName, groupOrderTypes } from "./groupOrderTypes";
+import { isGroupOrderPrintable } from "./groupOrderPrintText";
 import {
+    groupOrderPrintUrl,
     groupOrdersMenuKey,
     newGroupOrderParams,
     useCanChangePastGroupOrders,
@@ -307,6 +309,18 @@ const GroupOrderEdit: FC = () => {
                     </h5>
                 </Col>
                 <Col sm="4" className="text-end">
+                    {/* შენახული ბრძანება იბეჭდება, სანახავიც (D193, D215); ახალ ჩანართში, რომ ფორმაში შეყვანილი
+                        არ დაიკარგოს */}
+                    {orderId !== undefined && order && isGroupOrderPrintable(order) && (
+                        <Link
+                            className="btn btn-outline-primary me-2"
+                            to={groupOrderPrintUrl(orderId)}
+                            target="_blank"
+                            title="ბეჭდვის ფორმა იხსნება ახალ ჩანართში"
+                        >
+                            <FontAwesomeIcon icon="print" /> ბეჭდვის ფორმა
+                        </Link>
+                    )}
                     {orderId !== undefined && !readOnly && editability.canDelete && (
                         <Button
                             variant="danger"

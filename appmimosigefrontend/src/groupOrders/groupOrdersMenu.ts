@@ -6,6 +6,7 @@ import { newGroupOrderTypes } from "./groupOrderTypes";
 //მენიუს პუნქტის გასაღები (MenKey და MenLinkKey): backend-ის endpoint-ები ამ პუნქტის უფლებას ამოწმებს (D184)
 export const groupOrdersMenuKey = "groupOrders";
 export const groupOrderEditRoute = "groupOrderEdit";
+export const groupOrderPrintRoute = "groupOrderPrint";
 
 //სპეციალური უფლება (AppClaim): წარსული თარიღის ბრძანება და საწყისი ბრძანების შეცვლა (D184, D196);
 //backend-ის GroupOrderClaims.ChangePastGroupOrders
@@ -28,6 +29,11 @@ export function useCanChangePastGroupOrders(): boolean {
 
 export function groupOrderEditUrl(orderId: number): string {
     return `/${groupOrderEditRoute}/${orderId}`;
+}
+
+//ბრძანების ბეჭდვის ფორმა (D193)
+export function groupOrderPrintUrl(orderId: number): string {
+    return `/${groupOrderPrintRoute}/${orderId}`;
 }
 
 //ახალი ბრძანების რედაქტორი არჩეული ტიპით; groupId: ჯგუფი, რომლის ბრძანებაც იქმნება (ჯგუფის გვერდიდან)

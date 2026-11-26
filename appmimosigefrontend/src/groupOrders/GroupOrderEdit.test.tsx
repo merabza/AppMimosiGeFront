@@ -802,6 +802,74 @@ describe("GroupOrderEdit", () => {
         });
     });
 
+    describe("print form", () => {
+        const printLink = () => screen.queryByRole("link", { name: /ბეჭდვის ფორმა/ });
+
+        // in a new tab, so that the form's input is not lost
+        it("opens a saved order's print form in a new tab", async () => {
+            serve({ orders: [groupOrder()] });
+            renderEditor("/editor/31");
+
+            const link = await screen.findByRole("link", { name: /ბეჭდვის ფორმა/ });
+            expect(link).toHaveAttribute("href", "/groupOrderPrint/31");
+            expect(link).toHaveAttribute("target", "_blank");
+        });
+
+        it("prints a past order shown read-only too", async () => {
+            serve({ orders: [groupOrder({ orderDate: `${yesterday}T00:00:00` })] });
+            renderEditor("/editor/31");
+            await screen.findByLabelText("ჯგუფი 1201");
+
+            expect(field("ბრძანების თარიღი")).toBeDisabled();
+            expect(printLink()).toHaveAttribute("href", "/groupOrderPrint/31");
+        });
+
+        // D193
+        it("does not print the initial order", async () => {
+            serve({ orders: [initialOrder] });
+            renderEditor("/editor/30", "withRight", ["ChangePastGroupOrders"]);
+            await findForm();
+            await flush();
+
+            expect(screen.getByRole("heading", { name: "ბრძანება: საწყისი მდგომარეობა" })).toBeInTheDocument();
+            expect(printLink()).not.toBeInTheDocument();
+        });
+
+        // D215: it does not act yet
+        it("does not print a paused order", async () => {
+            serve({ orders: [{ ...createOrder, isPaused: true, groupId: null, teachers: [] }] });
+            renderEditor("/editor/33");
+            await findForm();
+            await flush();
+
+            expect(field("სტატუსი")).toHaveValue("დაპაუზებული");
+            expect(printLink()).not.toBeInTheDocument();
+        });
+
+        it("has no print form for a new order", async () => {
+            serve();
+            renderEditor("/editor?orderType=3");
+            await findForm();
+            await flush();
+
+            expect(printLink()).not.toBeInTheDocument();
+        });
+
+        // one route for both addresses keeps the same editor, whose skipped order query may still hold the saved order
+        it("has no print form for a new order opened after a saved one in the same editor", async () => {
+            serve({ orders: [groupOrder()] });
+            const store = createGroupOrdersStore("withRight");
+            renderGroupOrdersOnRoute(<GroupOrderEdit />, store, "/editor/:orderId?", "/editor?orderType=3", "/editor/31");
+            await screen.findByRole("link", { name: /ბეჭდვის ფორმა/ });
+
+            click("test back");
+            await screen.findByRole("heading", { name: "ახალი ბრძანება: მოსწავლეების დამატება" });
+            await flush();
+
+            expect(printLink()).not.toBeInTheDocument();
+        });
+    });
+
     describe("initial order (0)", () => {
         const right = ["ChangePastGroupOrders"];
 

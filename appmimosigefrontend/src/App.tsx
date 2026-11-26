@@ -64,6 +64,7 @@ import {
     faSortUp,
     faSortDown,
     faPaperPlane,
+    faPrint,
 } from "@fortawesome/free-solid-svg-icons";
 import Layout from "./appcarcass/common/Layout";
 import Profile from "./appcarcass/user/Profile";
@@ -81,6 +82,7 @@ import Groups from "./groups/Groups";
 import GroupEdit from "./groups/GroupEdit";
 import GroupOrders from "./groupOrders/GroupOrders";
 import GroupOrderEdit from "./groupOrders/GroupOrderEdit";
+import GroupOrderPrint from "./groupOrders/GroupOrderPrint";
 import LessonGeneratorLog from "./lessonGenerator/LessonGeneratorLog";
 import Lessons from "./lessons/Lessons";
 import LessonEdit from "./lessons/LessonEdit";
@@ -147,7 +149,8 @@ library.add(
     faSort,
     faSortUp,
     faSortDown,
-    faPaperPlane
+    faPaperPlane,
+    faPrint
 );
 
 const App: FC = () => {
@@ -233,6 +236,10 @@ const App: FC = () => {
                                 element={<GroupOrderEdit />}
                             />
                             <Route path="groupOrderEdit" element={<GroupOrderEdit />} />
+                            <Route
+                                path="groupOrderPrint/:orderId"
+                                element={<GroupOrderPrint />}
+                            />
                             <Route
                                 path="lessonGeneratorLog"
                                 element={<LessonGeneratorLog />}
