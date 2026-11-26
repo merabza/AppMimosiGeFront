@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FC } from "react";
 import { Alert, Button, Col, Form, Row, Spinner, Tab, Tabs } from "react-bootstrap";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Loading from "../appcarcass/common/Loading";
 import AlertMessages from "../appcarcass/common/AlertMessages";
@@ -36,6 +36,12 @@ import GroupDayTimePlacesTab from "./GroupDayTimePlacesTab";
 import GroupLessonsGenerator from "../lessonGenerator/GroupLessonsGenerator";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
 import DateInput from "../common/DateInput";
+import { useGetGroupOrderFormLookupsQuery } from "../redux/api/groupOrdersApi";
+import { useIsGroupOrdersMode } from "../groupOrders/useIsGroupOrdersMode";
+import { newGroupOrderUrl } from "../groupOrders/groupOrdersMenu";
+import { GroupOrderType } from "../groupOrders/groupOrderTypes";
+import { groupPageReadOnlyText } from "../groupOrders/groupPageOrdersText";
+import { GroupPageOrdersList, NewGroupPageOrder } from "../groupOrders/GroupPageOrders";
 
 type GroupTab = "teachers" | "students" | "dayTimePlaces";
 
@@ -57,13 +63,15 @@ function firstInvalidControl(form: HTMLFormElement): HTMLInputElement | undefine
     );
 }
 
-//Access-ის FrmGroups: ჯგუფი და მისი მასწავლებლები, მოსწავლეები და განრიგი (ჩანართები)
+//Access-ის FrmGroups: ჯგუფი და მისი მასწავლებლები, მოსწავლეები და განრიგი (ჩანართები). ბრძანებების რეჟიმში
+//(D183, D199) ფორმა მხოლოდ სანახავია და ჩანს ჯგუფის ბრძანებები
 const GroupEdit: FC = () => {
     const { grpId: grpIdParam } = useParams<{ grpId: string }>();
     const grpId = grpIdParam ? Number(grpIdParam) : undefined;
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
     const hasRight = useHasGroupsRight();
+    const ordersMode = useIsGroupOrdersMode();
 
     const { data: lookups } = useGetGroupFormLookupsQuery(undefined, {
         skip: !hasRight,
@@ -99,6 +107,19 @@ const GroupEdit: FC = () => {
         academicYearId ?? 0,
         { skip: !hasRight || academicYearId === undefined }
     );
+    //ახალი ბრძანება მხოლოდ ჯგუფს შეიძლება, რომელსაც საწყისი ან შექმნის ბრძანება აქვს (D202): წლის ჯგუფებიდან
+    const { data: yearOrderLookups } = useGetGroupOrderFormLookupsQuery(
+        { academicYearId: academicYearId ?? 0 },
+        {
+            skip:
+                ordersMode !== true ||
+                grpId === undefined ||
+                academicYearId === undefined,
+        }
+    );
+    const canHaveOrders = yearOrderLookups?.groups.find(
+        (g) => g.grpId === grpId
+    )?.canHaveOrders;
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
     const currentKey = grpId === undefined ? "new" : `edit/${grpId}`;
@@ -139,8 +160,19 @@ const GroupEdit: FC = () => {
             </div>
         );
 
-    if (!lookups || !form || formKey !== currentKey) return <Loading />;
+    //ბრძანებების რეჟიმში ახალი ჯგუფი შექმნის ბრძანებით იქმნება (D199)
+    if (grpId === undefined && ordersMode)
+        return (
+            <Navigate
+                replace
+                to={newGroupOrderUrl(GroupOrderType.CreateGroup)}
+            />
+        );
 
+    if (!lookups || !form || formKey !== currentKey || ordersMode === undefined)
+        return <Loading />;
+
+    const readOnly = ordersMode;
     const teacherOverlaps = overlappingTeacherKeys(form.teachers);
     const studentOverlaps = overlappingStudentKeys(form.students);
     const dayTimePlaceOverlaps = overlappingDayTimePlaceKeys(form.dayTimePlaces);
@@ -156,7 +188,8 @@ const GroupEdit: FC = () => {
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (!form) return;
+        //მხოლოდ სანახავ ფორმას შენახვის ღილაკი არ აქვს, მაგრამ ბრძანებების სიის ველში Enter-მაც შეიძლება გაგზავნოს
+        if (!form || readOnly) return;
         const invalid = firstInvalidControl(e.currentTarget);
         if (invalid) {
             const tab = invalid.closest<HTMLElement>("[data-group-tab]")?.dataset
@@ -235,7 +268,7 @@ const GroupEdit: FC = () => {
                     </h5>
                 </Col>
                 <Col sm="4" className="text-end">
-                    {grpId !== undefined && (
+                    {grpId !== undefined && !readOnly && (
                         <Button
                             variant="danger"
                             onClick={() => setShowDeleteConfirm(true)}
@@ -244,6 +277,9 @@ const GroupEdit: FC = () => {
                             <FontAwesomeIcon icon="trash" /> წაშლა
                             {deleting && <Spinner size="sm" animation="border" />}
                         </Button>
+                    )}
+                    {grpId !== undefined && readOnly && canHaveOrders && (
+                        <NewGroupPageOrder grpId={grpId} />
                     )}
                 </Col>
             </Row>
@@ -255,72 +291,79 @@ const GroupEdit: FC = () => {
                 />
             )}
 
-            <Row>
-                <Col sm="2">
-                    {lookupSelect(
-                        "academicYearId",
-                        "სასწ. წელი",
-                        lookups.academicYears
-                    )}
-                </Col>
-                <Col sm="2">
-                    <Form.Group className="mb-2">
-                        <Form.Label htmlFor="groupCode">ჯგუფის კოდი</Form.Label>
-                        <Form.Control
-                            id="groupCode"
-                            required
-                            maxLength={5}
-                            value={form.groupCode}
-                            onChange={(e) =>
-                                setField("groupCode", e.target.value)
-                            }
-                        />
-                    </Form.Group>
-                </Col>
-                <Col sm="3">
-                    {lookupSelect("courseId", "საგანი", lookups.courses)}
-                </Col>
-                <Col sm="2">
-                    {lookupSelect(
-                        "groupSizeId",
-                        "ჯგუფის ზომა",
-                        lookups.groupSizes
-                    )}
-                </Col>
-                <Col sm="3">
-                    {lookupSelect(
-                        "studentStatusId",
-                        "მოსწავლის სტატუსი",
-                        lookups.studentStatuses
-                    )}
-                </Col>
-            </Row>
-            <Row className="mb-2">
-                <Col sm="2">
-                    <Form.Group>
-                        <Form.Label htmlFor="voidDate">გაუქმება</Form.Label>
-                        <DateInput
-                            id="voidDate"
-                            value={form.voidDate}
-                            onChange={(value) =>
-                                setField("voidDate", value)
-                            }
-                        />
-                    </Form.Group>
-                </Col>
-                {grpId !== undefined && group && (
-                    <Col sm="6" className="d-flex align-items-end">
-                        <Form.Check
-                            id="dirtyLessons"
-                            type="checkbox"
-                            disabled
-                            checked={group.dirtyLessons}
-                            label="საჭიროებს გაკვეთილების დაზუსტებას"
-                        />
-                    </Col>
-                )}
-            </Row>
+            {readOnly && (
+                <Alert variant="info">{groupPageReadOnlyText(canHaveOrders)}</Alert>
+            )}
 
+            <fieldset disabled={readOnly}>
+                <Row>
+                    <Col sm="2">
+                        {lookupSelect(
+                            "academicYearId",
+                            "სასწ. წელი",
+                            lookups.academicYears
+                        )}
+                    </Col>
+                    <Col sm="2">
+                        <Form.Group className="mb-2">
+                            <Form.Label htmlFor="groupCode">ჯგუფის კოდი</Form.Label>
+                            <Form.Control
+                                id="groupCode"
+                                required
+                                maxLength={5}
+                                value={form.groupCode}
+                                onChange={(e) =>
+                                    setField("groupCode", e.target.value)
+                                }
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col sm="3">
+                        {lookupSelect("courseId", "საგანი", lookups.courses)}
+                    </Col>
+                    <Col sm="2">
+                        {lookupSelect(
+                            "groupSizeId",
+                            "ჯგუფის ზომა",
+                            lookups.groupSizes
+                        )}
+                    </Col>
+                    <Col sm="3">
+                        {lookupSelect(
+                            "studentStatusId",
+                            "მოსწავლის სტატუსი",
+                            lookups.studentStatuses
+                        )}
+                    </Col>
+                </Row>
+                <Row className="mb-2">
+                    <Col sm="2">
+                        <Form.Group>
+                            <Form.Label htmlFor="voidDate">გაუქმება</Form.Label>
+                            <DateInput
+                                id="voidDate"
+                                value={form.voidDate}
+                                onChange={(value) =>
+                                    setField("voidDate", value)
+                                }
+                            />
+                        </Form.Group>
+                    </Col>
+                    {grpId !== undefined && group && (
+                        <Col sm="6" className="d-flex align-items-end">
+                            <Form.Check
+                                id="dirtyLessons"
+                                type="checkbox"
+                                disabled
+                                checked={group.dirtyLessons}
+                                label="საჭიროებს გაკვეთილების დაზუსტებას"
+                            />
+                        </Col>
+                    )}
+                </Row>
+            </fieldset>
+
+            {/* ჩანართების ღილაკები მხოლოდ სანახავ ფორმაშიც მუშაობს: იბლოკება ჩანართების შიგთავსი */}
             <Tabs
                 activeKey={activeTab}
                 onSelect={(key) => key && setActiveTab(key as GroupTab)}
@@ -331,7 +374,7 @@ const GroupEdit: FC = () => {
                     eventKey="teachers"
                     title={`მასწავლებლები (${form.teachers.length})`}
                 >
-                    <div data-group-tab="teachers">
+                    <fieldset data-group-tab="teachers" disabled={readOnly}>
                         <GroupTeachersTab
                             rows={form.teachers}
                             lookups={lookups}
@@ -340,13 +383,13 @@ const GroupEdit: FC = () => {
                                 setForm((f) => (f ? { ...f, teachers } : f))
                             }
                         />
-                    </div>
+                    </fieldset>
                 </Tab>
                 <Tab
                     eventKey="students"
                     title={`მოსწავლეები (${form.students.length})`}
                 >
-                    <div data-group-tab="students">
+                    <fieldset data-group-tab="students" disabled={readOnly}>
                         <GroupStudentsTab
                             rows={form.students}
                             contracts={studentContracts}
@@ -357,13 +400,13 @@ const GroupEdit: FC = () => {
                                 setForm((f) => (f ? { ...f, students } : f))
                             }
                         />
-                    </div>
+                    </fieldset>
                 </Tab>
                 <Tab
                     eventKey="dayTimePlaces"
                     title={`განრიგი (${form.dayTimePlaces.length})`}
                 >
-                    <div data-group-tab="dayTimePlaces">
+                    <fieldset data-group-tab="dayTimePlaces" disabled={readOnly}>
                         <GroupDayTimePlacesTab
                             rows={form.dayTimePlaces}
                             lookups={lookups}
@@ -374,7 +417,7 @@ const GroupEdit: FC = () => {
                                 )
                             }
                         />
-                    </div>
+                    </fieldset>
                 </Tab>
             </Tabs>
 
@@ -387,6 +430,12 @@ const GroupEdit: FC = () => {
                 </Alert>
             )}
 
+            {readOnly && grpId !== undefined && (
+                <div className="mt-3">
+                    <GroupPageOrdersList key={grpId} grpId={grpId} />
+                </div>
+            )}
+
             <AlertMessages alertKind={EAlertKind.ApiMutation} />
 
             <div className="text-end">
@@ -397,11 +446,13 @@ const GroupEdit: FC = () => {
                 >
                     <FontAwesomeIcon icon="window-close" /> დახურვა
                 </Button>
-                <Button type="submit" disabled={saving}>
-                    <FontAwesomeIcon icon="save" />
-                    {grpId === undefined ? " შექმნა" : " შენახვა"}
-                    {saving && <Spinner size="sm" animation="border" />}
-                </Button>
+                {!readOnly && (
+                    <Button type="submit" disabled={saving}>
+                        <FontAwesomeIcon icon="save" />
+                        {grpId === undefined ? " შექმნა" : " შენახვა"}
+                        {saving && <Spinner size="sm" animation="border" />}
+                    </Button>
+                )}
             </div>
 
             <MessageBox

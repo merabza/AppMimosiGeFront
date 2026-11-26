@@ -7,6 +7,8 @@ import { newGroupOrderTypes } from "./groupOrderTypes";
 export const groupOrdersMenuKey = "groupOrders";
 export const groupOrderEditRoute = "groupOrderEdit";
 export const groupOrderPrintRoute = "groupOrderPrint";
+//ვიზარდების გვერდი (D194, D195): პუნქტი მხოლოდ ადმინისტრატორს აქვს, როგორც "ახალი სასწავლო წელი"
+export const groupOrdersModeMenuKey = "groupOrdersMode";
 
 //სპეციალური უფლება (AppClaim): წარსული თარიღის ბრძანება და საწყისი ბრძანების შეცვლა (D184, D196);
 //backend-ის GroupOrderClaims.ChangePastGroupOrders
@@ -19,6 +21,15 @@ export function useHasGroupOrdersRight(): boolean | undefined {
     );
     if (isMenuLoading || !flatMenu) return undefined;
     return flatMenu.some((f) => f.menLinkKey === groupOrdersMenuKey);
+}
+
+//undefined: მენიუ ჯერ იტვირთება
+export function useHasGroupOrdersModeRight(): boolean | undefined {
+    const { flatMenu, isMenuLoading } = useAppSelector(
+        (state) => state.navMenuState
+    );
+    if (isMenuLoading || !flatMenu) return undefined;
+    return flatMenu.some((f) => f.menLinkKey === groupOrdersModeMenuKey);
 }
 
 //შესვლისას მიღებული უფლებები; სერვერი უფლებას ყოველ შენახვაზე თავად ამოწმებს

@@ -16,19 +16,24 @@ import navMenuReducer, {
 import userReducer, { setUser } from "../appcarcass/redux/slices/userSlice";
 import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
 import { groupsApi } from "../redux/api/groupsApi";
+import { groupOrdersApi } from "../redux/api/groupOrdersApi";
 import { lessonGeneratorApi } from "../redux/api/lessonGeneratorApi";
+import LocationProbe from "./LocationProbe";
 import { mainMenu, type MenuState } from "./studentContractsTestStore";
 import { testBaseUrl } from "./testStore";
 
 // a store with a logged-in user (with the given special rights) and the main menu in the requested state;
-// "withRight" has the groups item, "withoutRight" only the contract pages
+// "withRight" has the groups item (and, with withGroupOrdersRight, the orders item that reads the program mode),
+// "withoutRight" only the contract pages
 export function createGroupsStore(
     menu: MenuState = "withRight",
-    appClaims?: string[]
+    appClaims?: string[],
+    withGroupOrdersRight = false
 ) {
     const store = configureStore({
         reducer: {
             [groupsApi.reducerPath]: groupsApi.reducer,
+            [groupOrdersApi.reducerPath]: groupOrdersApi.reducer,
             [lessonGeneratorApi.reducerPath]: lessonGeneratorApi.reducer,
             //the global academic year (part 20): a test chooses one in localStorage before it creates the store
             academicYearState: academicYearReducer,
@@ -43,11 +48,19 @@ export function createGroupsStore(
         middleware: (getDefaultMiddleware) =>
             getDefaultMiddleware({ serializableCheck: false }).concat(
                 groupsApi.middleware,
+                groupOrdersApi.middleware,
                 lessonGeneratorApi.middleware
             ),
     });
     store.dispatch(setUser({ token: "token", appClaims } as IAppUser));
-    if (menu === "withRight") store.dispatch(setNavMenu(mainMenu("groups")));
+    if (menu === "withRight")
+        store.dispatch(
+            setNavMenu(
+                withGroupOrdersRight
+                    ? mainMenu("groups", "groupOrders")
+                    : mainMenu("groups")
+            )
+        );
     if (menu === "withoutRight")
         store.dispatch(
             setNavMenu(mainMenu("studentContracts", "teacherContracts"))
@@ -58,7 +71,7 @@ export function createGroupsStore(
 
 export type GroupsStore = ReturnType<typeof createGroupsStore>;
 
-// renders the element on the given route; the other page routes render a marker text
+// renders the element on the given route; the other page routes render a marker text, and the probe shows the URL
 export function renderGroupsOnRoute(
     element: ReactElement,
     store: GroupsStore,
@@ -83,7 +96,16 @@ export function renderGroupsOnRoute(
                         path="/lessonEdit/:lessonId"
                         element={<div>lesson page</div>}
                     />
+                    <Route
+                        path="/groupOrderEdit"
+                        element={<div>new order page</div>}
+                    />
+                    <Route
+                        path="/groupOrderEdit/:orderId"
+                        element={<div>order page</div>}
+                    />
                 </Routes>
+                <LocationProbe />
             </MemoryRouter>
         </Provider>
     );

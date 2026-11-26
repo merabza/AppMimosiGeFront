@@ -83,6 +83,7 @@ import GroupEdit from "./groups/GroupEdit";
 import GroupOrders from "./groupOrders/GroupOrders";
 import GroupOrderEdit from "./groupOrders/GroupOrderEdit";
 import GroupOrderPrint from "./groupOrders/GroupOrderPrint";
+import GroupOrdersMode from "./groupOrders/GroupOrdersMode";
 import LessonGeneratorLog from "./lessonGenerator/LessonGeneratorLog";
 import Lessons from "./lessons/Lessons";
 import LessonEdit from "./lessons/LessonEdit";
@@ -240,6 +241,7 @@ const App: FC = () => {
                                 path="groupOrderPrint/:orderId"
                                 element={<GroupOrderPrint />}
                             />
+                            <Route path="groupOrdersMode" element={<GroupOrdersMode />} />
                             <Route
                                 path="lessonGeneratorLog"
                                 element={<LessonGeneratorLog />}

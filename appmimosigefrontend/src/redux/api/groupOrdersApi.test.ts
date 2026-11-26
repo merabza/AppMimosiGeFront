@@ -2,8 +2,9 @@
 
 import { waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { mockFetch, testBaseUrl } from "../../testUtils/testStore";
+import { mockFetch, testBaseUrl, type FetchCall } from "../../testUtils/testStore";
 import { decodeFilterSortRequest } from "../../testUtils/studentContractsTestStore";
+import { captureDownloads } from "../../testUtils/salaryTestStore";
 import {
     createGroupOrdersStore,
     groupOrderLookups,
@@ -387,5 +388,149 @@ describe("groupOrdersApi", () => {
 
         expect(calls.filter((c) => c.url.endsWith("/mode"))).toHaveLength(1);
         mode.unsubscribe();
+    });
+});
+
+// the mode wizards (D194, D195)
+describe("groupOrdersApi wizards", () => {
+    const switchReport = {
+        dryRun: true,
+        switched: false,
+        transitionDate: "2026-11-26T00:00:00",
+        violations: [],
+        groups: [{ grpId: 5, groupCode: "1201", initialOrderDate: "2026-09-02T00:00:00" }],
+    };
+    const fileName = "GroupOrders_20261126153000.json";
+
+    const switchTo = (store: GroupOrdersStore, dryRun: boolean) =>
+        store.dispatch(groupOrdersApi.endpoints.switchToGroupOrders.initiate(dryRun));
+    const returnTo = (store: GroupOrdersStore) =>
+        store.dispatch(groupOrdersApi.endpoints.switchToGroupEditing.initiate());
+    const download = (store: GroupOrdersStore) =>
+        store.dispatch(groupOrdersApi.endpoints.downloadGroupOrdersExportFile.initiate(fileName));
+
+    // the mode, the list and the lookups, open as on the pages
+    function openQueries(store: GroupOrdersStore) {
+        return [
+            store.dispatch(groupOrdersApi.endpoints.getGroupOrdersMode.initiate()),
+            store.dispatch(groupOrdersApi.endpoints.getGroupOrdersRowsData.initiate(listRequest)),
+            store.dispatch(groupOrdersApi.endpoints.getGroupOrderFormLookups.initiate({ academicYearId: 11 })),
+        ];
+    }
+
+    function serveAll(change: { status: number; body?: unknown } = { status: 200, body: switchReport }) {
+        return mockFetch((call) => {
+            if (call.method === "POST") return change;
+            if (call.url.endsWith("/mode")) return { status: 200, body: { isOrdersMode: false } };
+            if (call.url.includes("/formlookups")) return { status: 200, body: groupOrderLookups };
+            return { status: 200, body: emptyRows };
+        });
+    }
+
+    //GET only: the wizards' POSTs are under /mode as well
+    const loads = (calls: FetchCall[], part: string) =>
+        calls.filter((c) => c.method === "GET" && c.url.includes(part));
+
+    it("checks and switches with the dry-run flag in the query", async () => {
+        const calls = mockFetch(() => ({ status: 200, body: switchReport }));
+        const store = createGroupOrdersStore();
+
+        const checked = await switchTo(store, true);
+        await switchTo(store, false);
+
+        expect(checked.data).toEqual(switchReport);
+        expect(calls.map((c) => [c.method, c.url, c.authorization])).toEqual([
+            ["POST", `${base}/mode/toorders?dryRun=true`, "Bearer token"],
+            ["POST", `${base}/mode/toorders?dryRun=false`, "Bearer token"],
+        ]);
+    });
+
+    it("returns to the group editing", async () => {
+        const calls = mockFetch(() => ({ status: 200, body: { fileName, ordersCount: 71 } }));
+        const store = createGroupOrdersStore();
+
+        const result = await returnTo(store);
+
+        expect(result.data).toEqual({ fileName, ordersCount: 71 });
+        expect(calls.map((c) => [c.method, c.url])).toEqual([["POST", `${base}/mode/togroups`]]);
+    });
+
+    // the endpoint needs the token, so the file comes through the API and the browser saves it under its name
+    it("downloads the export file under its name", async () => {
+        const saved = captureDownloads();
+        const calls = mockFetch(() => ({ status: 200, body: { groupOrders: [] } }));
+        const store = createGroupOrdersStore();
+
+        const result = await download(store);
+
+        expect(calls.map((c) => [c.method, c.url, c.authorization])).toEqual([
+            ["GET", `${base}/mode/files/${fileName}`, "Bearer token"],
+        ]);
+        expect(result.data).toBe(fileName);
+        expect(saved.map((s) => s.fileName)).toEqual([fileName]);
+    });
+
+    it("does not reload anything after a check", async () => {
+        const calls = serveAll();
+        const store = createGroupOrdersStore();
+        const queries = openQueries(store);
+        await Promise.all(queries);
+
+        await switchTo(store, true);
+        //a later request shows that no reload was started in between
+        await store.dispatch(groupOrdersApi.endpoints.getGroupOrder.initiate(21));
+
+        expect(loads(calls, "/mode")).toHaveLength(1);
+        expect(loads(calls, "/rowsdata")).toHaveLength(1);
+        expect(loads(calls, "/formlookups")).toHaveLength(1);
+        queries.forEach((q) => q.unsubscribe());
+    });
+
+    // a switch creates the initial orders and a return deletes every order
+    it.each([
+        ["switch", (store: GroupOrdersStore) => switchTo(store, false)],
+        ["return", returnTo],
+    ])("reloads the mode, the list and the lookups after a %s", async (_name, change) => {
+        const calls = serveAll();
+        const store = createGroupOrdersStore();
+        const queries = openQueries(store);
+        await Promise.all(queries);
+
+        await change(store);
+
+        await waitFor(() => expect(loads(calls, "/mode")).toHaveLength(2));
+        await waitFor(() => expect(loads(calls, "/rowsdata")).toHaveLength(2));
+        await waitFor(() => expect(loads(calls, "/formlookups")).toHaveLength(2));
+        queries.forEach((q) => q.unsubscribe());
+    });
+
+    // D221: another run may have switched the mode in the meantime
+    it("reloads the mode after a failed switch", async () => {
+        const calls = serveAll(serverError);
+        const store = createGroupOrdersStore();
+        const queries = openQueries(store);
+        await Promise.all(queries);
+
+        await switchTo(store, false);
+
+        await waitFor(() => expect(loads(calls, "/mode")).toHaveLength(2));
+        queries.forEach((q) => q.unsubscribe());
+    });
+
+    // the alerts keep an error code once, so each change is checked on its own
+    it.each([
+        ["check", (store: GroupOrdersStore) => switchTo(store, true)],
+        ["return", returnTo],
+        ["download", download],
+    ])("writes a failed %s into the ApiMutation alerts", async (_name, change) => {
+        mockFetch(() => serverError);
+        const store = createGroupOrdersStore();
+
+        await change(store);
+
+        expect(store.getState().alertState.alert.ApiMutation).toEqual([
+            { errorCode: "OrderNoLongerFits", errorMessage: "order 26.3 no longer fits" },
+        ]);
+        expect(store.getState().alertState.alert.ApiLoad).toBeUndefined();
     });
 });

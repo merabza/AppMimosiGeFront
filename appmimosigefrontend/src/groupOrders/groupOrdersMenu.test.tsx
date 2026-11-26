@@ -4,7 +4,8 @@ import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
 import { describe, expect, it } from "vitest";
-import type { MenuState } from "../testUtils/studentContractsTestStore";
+import { setNavMenu } from "../appcarcass/redux/slices/navMenuSlice";
+import { mainMenu, type MenuState } from "../testUtils/studentContractsTestStore";
 import { createGroupOrdersStore } from "../testUtils/groupOrdersTestStore";
 import {
     changePastGroupOrdersClaim,
@@ -13,14 +14,18 @@ import {
     groupOrderPrintRoute,
     groupOrderPrintUrl,
     groupOrdersMenuKey,
+    groupOrdersModeMenuKey,
     newGroupOrderParams,
     newGroupOrderUrl,
     useCanChangePastGroupOrders,
+    useHasGroupOrdersModeRight,
     useHasGroupOrdersRight,
 } from "./groupOrdersMenu";
 
-function renderWith<T>(hook: () => T, menu: MenuState) {
+// menKeys: the main menu's items instead of the menu state's
+function renderWith<T>(hook: () => T, menu: MenuState, ...menKeys: string[]) {
     const store = createGroupOrdersStore(menu);
+    if (menKeys.length > 0) store.dispatch(setNavMenu(mainMenu(...menKeys)));
     const wrapper = ({ children }: { children: ReactNode }) => (
         <Provider store={store}>{children}</Provider>
     );
@@ -45,10 +50,34 @@ describe("useHasGroupOrdersRight", () => {
     });
 });
 
+// the wizards' item is Admin's only, apart from the orders item
+describe("useHasGroupOrdersModeRight", () => {
+    it("is true when the main menu has the wizards' item", () => {
+        expect(renderWith(useHasGroupOrdersModeRight, "withRight", "groupOrdersMode")).toBe(true);
+    });
+
+    it("is false with the orders item only", () => {
+        expect(renderWith(useHasGroupOrdersModeRight, "withRight")).toBe(false);
+    });
+
+    it("is undefined while the menu is loading", () => {
+        expect(renderWith(useHasGroupOrdersModeRight, "loading")).toBeUndefined();
+    });
+
+    it("is undefined before the menu is loaded", () => {
+        expect(renderWith(useHasGroupOrdersModeRight, "notLoaded")).toBeUndefined();
+    });
+});
+
 describe("route keys", () => {
     it("match the backend menu item and the editor route", () => {
         expect(groupOrdersMenuKey).toBe("groupOrders");
         expect(groupOrderEditRoute).toBe("groupOrderEdit");
+    });
+
+    //the backend's UserMustHaveGroupOrdersModeRightsFilter.MenuKey
+    it("matches the backend menu item of the wizards", () => {
+        expect(groupOrdersModeMenuKey).toBe("groupOrdersMode");
     });
 
     it("builds the editor address of an order", () => {

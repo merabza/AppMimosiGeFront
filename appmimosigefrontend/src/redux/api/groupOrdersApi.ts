@@ -9,6 +9,7 @@ import {
 import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
 import type { IFilterSortRequest } from "../../appcarcass/grid/GridViewTypes";
 import { encodeFilterSortRequest } from "../../studentContracts/filterSortRequestEncoding";
+import { fileResponseHandler } from "../../salary/downloadFile";
 import type {
     IGroupOrder,
     IGroupOrderFormLookups,
@@ -17,10 +18,14 @@ import type {
     IGroupOrderRequest,
     IGroupOrdersMode,
     IGroupOrdersRowsData,
+    ISwitchToGroupEditing,
+    ISwitchToGroupOrders,
 } from "../types/groupOrdersTypes";
 
 //ჯგუფების ბრძანებები (GROUP_ORDERS.md): endpoint-ები მენიუს პუნქტ "ბრძანებების" უფლებას ამოწმებს (D184)
 const baseUrl = "/grouporders";
+//რეჟიმის ვიზარდები (D194, D195): მენიუს პუნქტი "ბრძანებების რეჟიმი", მხოლოდ ადმინისტრატორისთვის
+const modeUrl = `${baseUrl}/mode`;
 
 //ჩატვირთვის შეცდომები ApiLoad-ში, ცვლილების შეცდომები ApiMutation-ში იწერება (AlertMessages აჩვენებს)
 async function reportLoadError(
@@ -57,7 +62,7 @@ export function formLookupsQuery(args: IGroupOrderFormLookupsArgs): string {
 export const groupOrdersApi = createApi({
     reducerPath: "groupOrdersApi",
     baseQuery: jwtBaseQuery,
-    tagTypes: ["GroupOrders", "GroupOrder"],
+    tagTypes: ["GroupOrders", "GroupOrder", "GroupOrdersMode"],
     endpoints: (builder) => ({
         getGroupOrdersRowsData: builder.query<IGroupOrdersRowsData, IFilterSortRequest>({
             query: (filterSortRequest) => ({
@@ -90,7 +95,8 @@ export const groupOrdersApi = createApi({
             providesTags: ["GroupOrders"],
         }),
         getGroupOrdersMode: builder.query<IGroupOrdersMode, void>({
-            query: () => ({ url: `${baseUrl}/mode` }),
+            query: () => ({ url: modeUrl }),
+            providesTags: ["GroupOrdersMode"],
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportLoadError(dispatch, queryFulfilled),
         }),
@@ -150,6 +156,35 @@ export const groupOrdersApi = createApi({
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportMutationError(dispatch, queryFulfilled),
         }),
+        //ვიზარდი 1: dry-run მხოლოდ ამოწმებს. ნამდვილი გაშვება რეჟიმს და ბრძანებებს ცვლის; შეცდომისას (მაგ. სხვამ
+        //ამასობაში გადართო, D221) რეჟიმი მაინც თავიდან იტვირთება
+        switchToGroupOrders: builder.mutation<ISwitchToGroupOrders, boolean>({
+            query: (dryRun) => ({
+                url: `${modeUrl}/toorders?dryRun=${dryRun}`,
+                method: "POST",
+            }),
+            invalidatesTags: (_result, _error, dryRun) =>
+                dryRun ? [] : ["GroupOrdersMode", "GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
+        //ვიზარდი 2: ყველა ბრძანება ფაილში ინახება და იშლება (D195)
+        switchToGroupEditing: builder.mutation<ISwitchToGroupEditing, void>({
+            query: () => ({ url: `${modeUrl}/togroups`, method: "POST" }),
+            invalidatesTags: ["GroupOrdersMode", "GroupOrders"],
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
+        //ვიზარდი 2-ის ფაილი ბრაუზერში ჩამოიტვირთება (endpoint-ს ავტორიზაცია სჭირდება, ამიტომ ჩვეულებრივი ბმული არ
+        //გამოდგება); პასუხი ფაილის სახელია
+        downloadGroupOrdersExportFile: builder.mutation<string, string>({
+            query: (fileName) => ({
+                url: `${modeUrl}/files/${encodeURIComponent(fileName)}`,
+                responseHandler: fileResponseHandler(fileName),
+            }),
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
     }),
 });
 
@@ -163,4 +198,7 @@ export const {
     useCreateGroupOrderMutation,
     useUpdateGroupOrderMutation,
     useDeleteGroupOrderMutation,
+    useSwitchToGroupOrdersMutation,
+    useSwitchToGroupEditingMutation,
+    useDownloadGroupOrdersExportFileMutation,
 } = groupOrdersApi;

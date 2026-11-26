@@ -278,3 +278,37 @@ export interface IGroupOrdersMode {
     switchedByUserName: string | null;
     switchedAt: string | null;
 }
+
+//ვიზარდი 1-ის რეპორტის დარღვევა (D194): წესი შეცდომის კოდითა და ტექსტით, როგორც ჯგუფის შენახვისას. date და row
+//ცარიელია, როცა დარღვევა მთელ ჯგუფს ეხება
+export interface IGroupOrdersSwitchViolation {
+    grpId: number;
+    groupCode: string;
+    errorCode: string;
+    errorText: string;
+    date: string | null;
+    row: string | null;
+}
+
+//initialOrderDate: საწყისი ბრძანების თარიღი (D196); ცარიელია, თუ ჯგუფი საწყის ბრძანებას ვერ მიიღებს (D202)
+export interface IGroupOrdersSwitchGroup {
+    grpId: number;
+    groupCode: string;
+    initialOrderDate: string | null;
+}
+
+//ვიზარდი 1-ის, „ბრძანებებზე გადასვლის", შედეგი. დარღვევებით switched ცრუა, ნამდვილ გაშვებაზეც (D219)
+export interface ISwitchToGroupOrders {
+    dryRun: boolean;
+    switched: boolean;
+    transitionDate: string;
+    violations: IGroupOrdersSwitchViolation[];
+    groups: IGroupOrdersSwitchGroup[];
+}
+
+//ვიზარდი 2-ის, „ჯგუფების რედაქტირებაზე დაბრუნების", შედეგი (D195): ბრძანებების ფაილი და წაშლილი ბრძანებები,
+//დაპაუზებულების ჩათვლით
+export interface ISwitchToGroupEditing {
+    fileName: string;
+    ordersCount: number;
+}

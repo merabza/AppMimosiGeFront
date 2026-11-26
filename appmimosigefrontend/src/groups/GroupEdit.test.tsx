@@ -5,8 +5,11 @@ import { Provider } from "react-redux";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { mockFetch, testBaseUrl, type FetchCall, type FetchReply } from "../testUtils/testStore";
-import type { MenuState } from "../testUtils/studentContractsTestStore";
+import { decodeFilterSortRequest, type MenuState } from "../testUtils/studentContractsTestStore";
 import { createGroupsStore, renderGroupsOnRoute } from "../testUtils/groupsTestStore";
+import { groupLookup, groupOrderLookups, groupOrderRow } from "../testUtils/groupOrdersTestStore";
+import type { IGroupOrderRow } from "../redux/types/groupOrdersTypes";
+import { BackButton } from "../testUtils/LocationProbe";
 import { changedGroup, generation } from "../testUtils/lessonGeneratorTestData";
 import type {
     IGroup,
@@ -1021,5 +1024,348 @@ describe("GroupEdit", () => {
         expect(await screen.findByText(/შეიქმნა 1, შეიცვალა 1, წაიშალა 0 გაკვეთილი/)).toBeInTheDocument();
         expect(calls.find((c) => c.method === "POST")?.url).toBe(`${testBaseUrl}/lessongenerator/groups/7`);
         await waitFor(() => expect(groupLoads()).toBeGreaterThan(loadsBefore));
+    });
+});
+
+// D183, D199: a user with the orders right sees the mode; in the orders mode the group changes only by orders
+describe("GroupEdit in the orders mode", () => {
+    // the group's initial order and a transfer from it into group 1002
+    const groupOrders = [
+        groupOrderRow({
+            id: 31,
+            orderType: 0,
+            number: null,
+            issueDate: null,
+            orderDate: "2026-09-01T00:00:00",
+            groupId: 7,
+            groupCode: "1001",
+        }),
+        groupOrderRow({
+            id: 32,
+            orderType: 5,
+            number: "26.3",
+            groupId: 7,
+            groupCode: "1001",
+            targetGroupId: 8,
+            targetGroupCode: "1002",
+        }),
+    ];
+
+    interface IOrdersServer {
+        isOrdersMode?: boolean;
+        //D202: the group has an initial or an active create order
+        canHaveOrders?: boolean;
+        mode?: () => FetchReply | Promise<FetchReply>;
+        //the list of group 7 instead of its initial order and the transfer
+        rows?: IGroupOrderRow[];
+    }
+
+    // group 8 (1002) is the transfer's target, so its list has only the transfer
+    function serveOrders({ isOrdersMode = true, canHaveOrders = true, mode, rows }: IOrdersServer = {}): FetchCall[] {
+        return mockFetch((call) => {
+            const path = call.url.slice(testBaseUrl.length).split("?")[0];
+            if (path === "/grouporders/mode")
+                return (
+                    mode?.() ?? {
+                        status: 200,
+                        body: {
+                            isOrdersMode,
+                            transitionDate: isOrdersMode ? "2026-11-26T00:00:00" : null,
+                            switchedByUserName: null,
+                            switchedAt: null,
+                        },
+                    }
+                );
+            if (path === "/grouporders/formlookups")
+                return {
+                    status: 200,
+                    body: {
+                        ...groupOrderLookups,
+                        //the other group's flag differs, so the page must read its own group's
+                        groups: [
+                            { ...groupLookup(7, "1001", 11), canHaveOrders },
+                            { ...groupLookup(8, "1002", 11), canHaveOrders: !canHaveOrders },
+                        ],
+                    },
+                };
+            if (path === "/grouporders/rowsdata") {
+                const groupId = decodeFilterSortRequest(call.url).filterFields.find(
+                    (f) => f.fieldName === "groupId"
+                )?.value;
+                const listRows = groupId === "8" ? [groupOrders[1]] : (rows ?? groupOrders);
+                return { status: 200, body: { allRowsCount: listRows.length, offset: 0, rows: listRows } };
+            }
+            if (path === "/groups/formlookups") return { status: 200, body: lookups };
+            if (path === "/groups/studentcontracts") return { status: 200, body: studentContracts };
+            if (path === "/groups/7") return { status: 200, body: group };
+            if (path === "/groups/8") return { status: 200, body: group8 };
+            if (call.method === "GET") return { status: 404, body: {} };
+            return { status: 200, body: undefined };
+        });
+    }
+
+    function renderOrdersEditor(url: string) {
+        const path = url === "/editor" ? "/editor" : "/editor/:grpId";
+        return renderGroupsOnRoute(<GroupEdit />, createGroupsStore("withRight", undefined, true), path, url);
+    }
+
+    const ordersPaths = (calls: FetchCall[]) =>
+        calls
+            .filter((c) => c.url.includes("/grouporders/"))
+            .map((c) => c.url.slice(testBaseUrl.length).split("?")[0]);
+
+    it("shows the group read-only, without saving or deleting", async () => {
+        serveOrders();
+        renderOrdersEditor("/editor/7");
+
+        expect(await screen.findByLabelText("ჯგუფის კოდი")).toBeDisabled();
+        expect(screen.getByLabelText("ჯგუფის კოდი")).toHaveValue("1001");
+        expect(screen.getByLabelText("სასწ. წელი")).toBeDisabled();
+        expect(screen.getByLabelText("გაუქმება")).toBeDisabled();
+        expect(screen.getByLabelText("მასწავლებელი 1")).toBeDisabled();
+        expect(
+            screen.getByText("ჯგუფის ყოველი ცვლილება ბრძანებით კეთდება, ამიტომ ფორმა მხოლოდ სანახავია.")
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "წაშლა" })).not.toBeInTheDocument();
+        expect(screen.getByTitle("მასწავლებლის წაშლა")).toBeDisabled();
+        expect(screen.getByRole("button", { name: /დახურვა/ })).toBeEnabled();
+    });
+
+    // the tab buttons stay outside the read-only parts
+    it("still switches the tabs, whose contents are read-only", async () => {
+        serveOrders();
+        renderOrdersEditor("/editor/7");
+        await screen.findByLabelText("ჯგუფის კოდი");
+
+        fireEvent.click(tab(/მოსწავლეები/));
+
+        expect(tab(/მოსწავლეები/)).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByLabelText("მოსწავლე 1")).toBeDisabled();
+        expect(screen.getByLabelText("შენიშვნა 2")).toBeDisabled();
+        fireEvent.click(tab(/განრიგი/));
+        expect(screen.getByLabelText("კვირის დღე 1")).toBeDisabled();
+    });
+
+    // D198: the generator works as before
+    it("keeps the lesson generator", async () => {
+        serveOrders();
+        renderOrdersEditor("/editor/7");
+        await screen.findByLabelText("ჯგუფის კოდი");
+
+        expect(screen.getByRole("button", { name: /ამ ჯგუფის გაკვეთილები/ })).toBeEnabled();
+        expect(screen.getByRole("button", { name: /ამ ჯგუფის ბოლო გაკვეთილი/ })).toBeEnabled();
+    });
+
+    // the list's own fields could still send the form
+    it("does not save the read-only form when it is submitted", async () => {
+        const calls = serveOrders();
+        const { container } = renderOrdersEditor("/editor/7");
+        await screen.findByLabelText("ჯგუფის კოდი");
+
+        fireEvent.submit(container.querySelector("form")!);
+        await flush();
+
+        expect(changes(calls)).toEqual([]);
+    });
+
+    it("lists the group's orders with links to them", async () => {
+        const calls = serveOrders();
+        renderOrdersEditor("/editor/7");
+        await screen.findByLabelText("ჯგუფის კოდი");
+
+        const initial = await screen.findByRole("link", { name: "საწყისი მდგომარეობა" });
+        expect(initial).toHaveAttribute("href", "/groupOrderEdit/31");
+        expect(screen.getByRole("link", { name: "გადაყვანა: 1001 → 1002" })).toHaveAttribute(
+            "href",
+            "/groupOrderEdit/32"
+        );
+        expect(screen.getByText("26.3")).toBeInTheDocument();
+        expect(screen.getByText("01.09.2026")).toBeInTheDocument();
+        const list = calls.find((c) => c.url.includes("/grouporders/rowsdata"));
+        expect(decodeFilterSortRequest(list!.url)).toEqual({
+            offset: 0,
+            rowsCount: 10,
+            filterFields: [{ fieldName: "groupId", value: "7" }],
+            sortByFields: [],
+        });
+
+        fireEvent.click(initial);
+
+        expect(await screen.findByText("order page")).toBeInTheDocument();
+        expect(screen.getByTestId("location")).toHaveTextContent("/groupOrderEdit/31");
+    });
+
+    // as on the orders list; a paused create order has no group yet (D186), so the server sends none here
+    it("shows the status of a paused order", async () => {
+        serveOrders({ rows: [groupOrderRow({ id: 33, orderType: 1, isPaused: true, groupId: 7 })] });
+        renderOrdersEditor("/editor/7");
+
+        expect(await screen.findByText("დაპაუზებული")).toBeInTheDocument();
+    });
+
+    // React Router keeps the mounted page when only the group changes: the list must not stay the old group's
+    it("shows the orders of the group the page switches to", async () => {
+        const calls = serveOrders();
+        render(
+            <Provider store={createGroupsStore("withRight", undefined, true)}>
+                <MemoryRouter initialEntries={["/editor/7"]}>
+                    <Link to="/editor/8">group 8</Link>
+                    <Routes>
+                        <Route path="/editor/:grpId" element={<GroupEdit />} />
+                    </Routes>
+                </MemoryRouter>
+            </Provider>
+        );
+        await screen.findByRole("link", { name: "საწყისი მდგომარეობა" });
+
+        fireEvent.click(screen.getByRole("link", { name: "group 8" }));
+
+        expect(await screen.findByText("ჯგუფი 1002")).toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: "გადაყვანა: 1001 → 1002" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "საწყისი მდგომარეობა" })).not.toBeInTheDocument();
+        const lists = calls.filter((c) => c.url.includes("/grouporders/rowsdata"));
+        expect(decodeFilterSortRequest(lists[lists.length - 1].url).filterFields).toEqual([
+            { fieldName: "groupId", value: "8" },
+        ]);
+    });
+
+    // D199: the orders 2–10 of this group start on its page
+    it("opens a new order of the group by its type", async () => {
+        const calls = serveOrders();
+        renderOrdersEditor("/editor/7");
+        await screen.findByLabelText("ჯგუფის კოდი");
+
+        fireEvent.click(await screen.findByRole("button", { name: "ახალი ბრძანება" }));
+        const first = await screen.findByRole("link", { name: "მასწავლებლის შეცვლა" });
+        const items = Array.from(first.parentElement!.querySelectorAll("a")).map((a) => [
+            a.textContent,
+            a.getAttribute("href"),
+        ]);
+        expect(items).toEqual([
+            ["მასწავლებლის შეცვლა", "/groupOrderEdit?orderType=2&groupId=7"],
+            ["მოსწავლეების დამატება", "/groupOrderEdit?orderType=3&groupId=7"],
+            ["მოსწავლეების გაყვანა", "/groupOrderEdit?orderType=4&groupId=7"],
+            ["გადაყვანა", "/groupOrderEdit?orderType=5&groupId=7"],
+            ["განრიგის შეცვლა", "/groupOrderEdit?orderType=6&groupId=7"],
+            ["ჯგუფის დახურვა", "/groupOrderEdit?orderType=7&groupId=7"],
+            ["მოსწავლის საფასურის შეცვლა", "/groupOrderEdit?orderType=8&groupId=7"],
+            ["მასწავლებლის სქემის შეცვლა", "/groupOrderEdit?orderType=9&groupId=7"],
+            ["კვირის საათების შეცვლა", "/groupOrderEdit?orderType=10&groupId=7"],
+        ]);
+        fireEvent.click(first);
+
+        expect(await screen.findByText("new order page")).toBeInTheDocument();
+        expect(screen.getByTestId("location")).toHaveTextContent("/groupOrderEdit?orderType=2&groupId=7");
+        //whether the group can have orders comes from its year's groups
+        expect(calls.find((c) => c.url.includes("/grouporders/formlookups"))?.url).toBe(
+            `${testBaseUrl}/grouporders/formlookups?academicYearId=11`
+        );
+    });
+
+    // D202: without an initial or create order the group cannot change by orders
+    it("offers no new order to a group without an initial or create order and tells why", async () => {
+        serveOrders({ canHaveOrders: false });
+        renderOrdersEditor("/editor/7");
+
+        expect(
+            await screen.findByText(
+                "ჯგუფის ყოველი ცვლილება ბრძანებით კეთდება, ამიტომ ფორმა მხოლოდ სანახავია. ამ ჯგუფს საწყისი ან " +
+                    "შექმნის ბრძანება არ აქვს და ბრძანებით ვერ შეიცვლება."
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "ახალი ბრძანება" })).not.toBeInTheDocument();
+    });
+
+    // D199: a new group starts with its create order
+    it("opens the create order instead of a new group", async () => {
+        serveOrders();
+        renderOrdersEditor("/editor");
+
+        expect(await screen.findByText("new order page")).toBeInTheDocument();
+        expect(screen.getByTestId("location")).toHaveTextContent("/groupOrderEdit?orderType=1");
+    });
+
+    // the redirect replaces the new group page, so going back does not open it again
+    it("leaves no new group page behind the create order", async () => {
+        serveOrders();
+        render(
+            <Provider store={createGroupsStore("withRight", undefined, true)}>
+                <MemoryRouter initialEntries={["/groups", "/editor"]} initialIndex={1}>
+                    <Routes>
+                        <Route path="/editor" element={<GroupEdit />} />
+                        <Route path="/groups" element={<div>list page</div>} />
+                        <Route path="/groupOrderEdit" element={<div>new order page</div>} />
+                    </Routes>
+                    <BackButton />
+                </MemoryRouter>
+            </Provider>
+        );
+        await screen.findByText("new order page");
+
+        fireEvent.click(screen.getByRole("button", { name: "test back" }));
+
+        expect(await screen.findByText("list page")).toBeInTheDocument();
+    });
+
+    it("keeps the form editable in the groups mode", async () => {
+        const calls = serveOrders({ isOrdersMode: false });
+        renderOrdersEditor("/editor/7");
+
+        expect(await screen.findByLabelText("ჯგუფის კოდი")).toBeEnabled();
+        expect(screen.getByLabelText("მასწავლებელი 1")).toBeEnabled();
+        expect(saveButton()).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "წაშლა" })).toBeInTheDocument();
+        expect(screen.queryByText(/ბრძანებით კეთდება/)).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "ახალი ბრძანება" })).not.toBeInTheDocument();
+        await flush();
+        //neither the orders list nor the year's orders lookups are needed
+        expect(ordersPaths(calls)).toEqual(["/grouporders/mode"]);
+    });
+
+    it("opens a new group in the groups mode", async () => {
+        serveOrders({ isOrdersMode: false });
+        renderOrdersEditor("/editor");
+
+        expect(await screen.findByText("ახალი ჯგუფი")).toBeInTheDocument();
+        expect(screen.getByTestId("location")).toHaveTextContent("/editor");
+    });
+
+    // the mode endpoint checks the orders right: without it the page works as in the groups mode
+    it("does not ask for the mode without the orders right", async () => {
+        const calls = serveOrders();
+        renderEditor("/editor/7");
+
+        expect(await screen.findByLabelText("ჯგუფის კოდი")).toBeEnabled();
+        await flush();
+        expect(ordersPaths(calls)).toEqual([]);
+    });
+
+    // the form is filled (its year's contracts are asked for), only the mode is missing
+    it("waits for the mode before showing the form", async () => {
+        const calls = serveOrders({ mode: () => new Promise<FetchReply>(() => {}) });
+        renderOrdersEditor("/editor/7");
+        await waitFor(() => expect(calls.some((c) => c.url.includes("/groups/studentcontracts"))).toBe(true));
+        await flush();
+
+        expect(screen.getByRole("status")).toBeInTheDocument();
+        expect(screen.queryByLabelText("ჯგუფის კოდი")).not.toBeInTheDocument();
+    });
+
+    it("waits for the mode before opening a new group", async () => {
+        const calls = serveOrders({ mode: () => new Promise<FetchReply>(() => {}) });
+        renderOrdersEditor("/editor");
+        await waitFor(() => expect(calls.some((c) => c.url.includes("/groups/studentcontracts"))).toBe(true));
+        await flush();
+
+        expect(screen.getByRole("status")).toBeInTheDocument();
+        expect(screen.queryByText("ახალი ჯგუფი")).not.toBeInTheDocument();
+    });
+
+    it("shows the load problem when the mode cannot be loaded", async () => {
+        serveOrders({ mode: () => ({ status: 500, body: { title: "Boom", detail: "server failed", status: 500 } }) });
+        renderOrdersEditor("/editor/7");
+
+        expect(await screen.findByText("ჩატვირთვის პრობლემა")).toBeInTheDocument();
     });
 });
