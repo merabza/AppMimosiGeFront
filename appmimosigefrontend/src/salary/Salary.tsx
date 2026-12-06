@@ -11,6 +11,7 @@ import { clearAlert, EAlertKind } from "../appcarcass/redux/slices/alertSlice";
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import {
     useDownloadDeclarationFileMutation,
+    useDownloadDeclarationXmlFileMutation,
     useGetSalaryHeadersQuery,
 } from "../redux/api/salaryApi";
 import { formatDate } from "../studentContracts/dateFormat";
@@ -22,7 +23,9 @@ const Salary: FC = () => {
     const dispatch = useAppDispatch();
     const hasRight = useHasSalaryRight();
     const { data: headers } = useGetSalaryHeadersQuery(undefined, { skip: !hasRight });
-    const [downloadDeclaration, { isLoading: downloading }] = useDownloadDeclarationFileMutation();
+    const [downloadDeclaration, { isLoading: downloadingCsv }] = useDownloadDeclarationFileMutation();
+    const [downloadDeclarationXml, { isLoading: downloadingXml }] = useDownloadDeclarationXmlFileMutation();
+    const downloading = downloadingCsv || downloadingXml;
     const [ApiLoadHaveErrors] = useAlert(EAlertKind.ApiLoad);
     const [month, setMonth] = useState(previousMonthInputValue);
 
@@ -44,9 +47,13 @@ const Salary: FC = () => {
 
     async function handleDeclaration(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        await download(downloadDeclaration);
+    }
+
+    async function download(downloadFile: (month: string) => { unwrap: () => Promise<string> }) {
         dispatch(clearAlert(EAlertKind.ApiMutation));
         try {
-            await downloadDeclaration(month).unwrap();
+            await downloadFile(month).unwrap();
         } catch {
             //შეცდომა უკვე ჩაიწერა ApiMutation-ში და ქვემოთ ჩანს
         }
@@ -107,10 +114,18 @@ const Salary: FC = () => {
                             />
                         </Form.Group>
                     </Col>
-                    <Col sm="5">
+                    <Col sm="9">
                         <Button type="submit" disabled={downloading || month === ""}>
                             <FontAwesomeIcon icon="file-export" /> დეკლარაციის ფაილის მომზადება
-                            {downloading && <Spinner size="sm" animation="border" />}
+                            {downloadingCsv && <Spinner size="sm" animation="border" />}
+                        </Button>{" "}
+                        <Button
+                            type="button"
+                            disabled={downloading || month === ""}
+                            onClick={() => download(downloadDeclarationXml)}
+                        >
+                            <FontAwesomeIcon icon="file-export" /> დეკლარაციის ფაილის მომზადება XML
+                            {downloadingXml && <Spinner size="sm" animation="border" />}
                         </Button>
                     </Col>
                 </Row>

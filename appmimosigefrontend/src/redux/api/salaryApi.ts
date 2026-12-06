@@ -129,6 +129,15 @@ export const salaryApi = createApi({
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportMutationError(dispatch, queryFulfilled),
         }),
+        //იგივე Excel 2003 XML ფორმატით, დეკლარაციაში პირდაპირ ასატვირთად; month: "YYYY-MM"
+        downloadDeclarationXmlFile: builder.mutation<string, string>({
+            query: (month) => ({
+                url: `${baseUrl}/declarationxmlfile?month=${monthToRequest(month)}`,
+                responseHandler: fileResponseHandler(declarationFileName(month, "xml")),
+            }),
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
+        }),
     }),
 });
 
@@ -145,4 +154,5 @@ export const {
     useCountSalaryMutation,
     useDownloadTransferFileMutation,
     useDownloadDeclarationFileMutation,
+    useDownloadDeclarationXmlFileMutation,
 } = salaryApi;

@@ -28,7 +28,9 @@ function renderList(menu: MenuState = "withRight") {
 
 const monthInput = () => screen.getByLabelText("დეკლარაციის თვე") as HTMLInputElement;
 const declarationButton = () =>
-    screen.getByRole("button", { name: /დეკლარაციის ფაილის მომზადება/ }) as HTMLButtonElement;
+    screen.getByRole("button", { name: "დეკლარაციის ფაილის მომზადება" }) as HTMLButtonElement;
+const declarationXmlButton = () =>
+    screen.getByRole("button", { name: "დეკლარაციის ფაილის მომზადება XML" }) as HTMLButtonElement;
 
 describe("Salary", () => {
     it("lists the headers with their dates, line counts and net sums", async () => {
@@ -98,6 +100,35 @@ describe("Salary", () => {
         expect(calls[1].url.endsWith("/salary/declarationfile?month=2026-09-01")).toBe(true);
     });
 
+    it("downloads the XML declaration of the chosen month", async () => {
+        const saved = captureDownloads();
+        const calls = mockFetchFiles((call) =>
+            call.url.endsWith("/headers")
+                ? { status: 200, text: JSON.stringify([salaryHeaderRow()]), headers: { "Content-Type": "application/json" } }
+                : { status: 200, text: "x" }
+        );
+        renderList();
+        await screen.findByText("05.10.2026");
+
+        fireEvent.change(monthInput(), { target: { value: "2026-09" } });
+        fireEvent.click(declarationXmlButton());
+
+        await waitFor(() => expect(saved.map((s) => s.fileName)).toEqual(["TaxDepDeclaration_2026_9.xml"]));
+        expect(calls.map((c) => c.url).filter((u) => !u.endsWith("/headers"))).toHaveLength(1);
+        expect(calls[1].url.endsWith("/salary/declarationxmlfile?month=2026-09-01")).toBe(true);
+    });
+
+    // the two download buttons are separated by a space
+    it("shows both download buttons side by side", async () => {
+        mockFetch(() => ({ status: 200, body: [] }));
+        renderList();
+        await screen.findByText("უწყისები არ არის");
+
+        expect(declarationButton().parentElement!.textContent).toBe(
+            `${declarationButton().textContent} ${declarationXmlButton().textContent}`
+        );
+    });
+
     it("cannot download without a month", async () => {
         mockFetch(() => ({ status: 200, body: [] }));
         renderList();
@@ -106,6 +137,7 @@ describe("Salary", () => {
         fireEvent.change(monthInput(), { target: { value: "" } });
 
         expect(declarationButton()).toBeDisabled();
+        expect(declarationXmlButton()).toBeDisabled();
     });
 
     // the headers as JSON; the declaration files reply in turn, a missing reply never arrives
@@ -134,6 +166,32 @@ describe("Salary", () => {
 
         await waitFor(() => expect(declarationButton()).toBeDisabled());
         expect(declarationButton().querySelector(".spinner-border")).not.toBeNull();
+    });
+
+    it("shows the spinner only on the XML button and disables both while it downloads", async () => {
+        serveDeclarations();
+        renderList();
+        await screen.findByText("05.10.2026");
+
+        fireEvent.click(declarationXmlButton());
+
+        await waitFor(() => expect(declarationXmlButton()).toBeDisabled());
+        expect(declarationButton()).toBeDisabled();
+        expect(declarationXmlButton().querySelector(".spinner-border")).not.toBeNull();
+        expect(declarationButton().querySelector(".spinner-border")).toBeNull();
+    });
+
+    it("clears the old error when downloading the XML file", async () => {
+        serveDeclarations(refusedFile);
+        renderList();
+        await screen.findByText("05.10.2026");
+        fireEvent.click(declarationXmlButton());
+        await screen.findByText("refused");
+
+        fireEvent.click(declarationXmlButton());
+
+        await waitFor(() => expect(declarationXmlButton()).toBeDisabled());
+        expect(screen.queryByText("refused")).not.toBeInTheDocument();
     });
 
     it("clears the old error when downloading again", async () => {

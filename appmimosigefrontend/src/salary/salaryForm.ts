@@ -147,9 +147,9 @@ export function transferFileName(transferDate: string): string {
     return `salary_${year}_${month}_${day}.csv`;
 }
 
-export function declarationFileName(month: string): string {
+export function declarationFileName(month: string, extension: "csv" | "xml" = "csv"): string {
     const [year, monthNumber] = month.split("-").map(Number);
-    return `TaxDepDeclaration_${year}_${monthNumber}.csv`;
+    return `TaxDepDeclaration_${year}_${monthNumber}.${extension}`;
 }
 
 //თანხა ორი ათწილადით, როგორც Access-ის ფორმაზე

@@ -211,6 +211,18 @@ describe("salaryApi", () => {
         expect(saved.map((s) => s.fileName)).toEqual(["TaxDepDeclaration_2026_9.csv"]);
     });
 
+    it("downloads the XML declaration file of the month under the built name", async () => {
+        const saved = captureDownloads();
+        const calls = mockFetchFiles(() => ({ status: 200, text: "x" }));
+        const store = createSalaryStore();
+
+        const result = await store.dispatch(salaryApi.endpoints.downloadDeclarationXmlFile.initiate("2026-09"));
+
+        expect(calls.map((c) => c.url)).toEqual([`${base}/declarationxmlfile?month=2026-09-01`]);
+        expect(result).toEqual({ data: "TaxDepDeclaration_2026_9.xml" });
+        expect(saved.map((s) => s.fileName)).toEqual(["TaxDepDeclaration_2026_9.xml"]);
+    });
+
     it("a failed download saves nothing and writes the mutation alert", async () => {
         const saved = captureDownloads();
         mockFetchFiles(() => ({

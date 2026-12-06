@@ -132,6 +132,7 @@ describe("salaryForm", () => {
         expect(transferFileName("2026-01-15")).toBe("salary_2026_1_15.csv");
         expect(declarationFileName("2026-09")).toBe("TaxDepDeclaration_2026_9.csv");
         expect(declarationFileName("2026-12")).toBe("TaxDepDeclaration_2026_12.csv");
+        expect(declarationFileName("2026-09", "xml")).toBe("TaxDepDeclaration_2026_9.xml");
     });
 
     it("formats money and months", () => {
