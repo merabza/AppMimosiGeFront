@@ -99,6 +99,9 @@ import WorkHours from "./workHours/WorkHours";
 import WorkHourEdit from "./workHours/WorkHourEdit";
 import Salary from "./salary/Salary";
 import SalaryEdit from "./salary/SalaryEdit";
+import SalaryOrders from "./salaryOrders/SalaryOrders";
+import SalaryOrderEdit from "./salaryOrders/SalaryOrderEdit";
+import SalaryOrderPrint from "./salaryOrders/SalaryOrderPrint";
 import NewAcademicYear from "./academicYear/NewAcademicYear";
 import Reports from "./reports/Reports";
 
@@ -285,6 +288,16 @@ const App: FC = () => {
                             <Route path="salary" element={<Salary />} />
                             <Route path="salaryEdit/:shId" element={<SalaryEdit />} />
                             <Route path="salaryEdit" element={<SalaryEdit />} />
+                            <Route path="salaryOrders" element={<SalaryOrders />} />
+                            <Route
+                                path="salaryOrderEdit/:orderId"
+                                element={<SalaryOrderEdit />}
+                            />
+                            <Route path="salaryOrderEdit" element={<SalaryOrderEdit />} />
+                            <Route
+                                path="salaryOrderPrint/:orderId"
+                                element={<SalaryOrderPrint />}
+                            />
                             <Route path="newAcademicYear" element={<NewAcademicYear />} />
                             <Route path="reports" element={<Reports />} />
 

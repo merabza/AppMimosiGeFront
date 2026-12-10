@@ -26,6 +26,7 @@ export interface ISalaryFormLookups {
     partTypes: ISalaryPartType[];
 }
 
+//salaryOrderId და salaryOrderNumber ბრძანებით დანიშნული ხელფასის მდგენელს აქვს (მას გამოთვლა ქმნის, D227)
 export interface ISalaryPart {
     spId: number;
     teacherContractId: number;
@@ -33,6 +34,8 @@ export interface ISalaryPart {
     salaryPartTypeId: number | null;
     salaryPartTypeName: string | null;
     spAmount: number;
+    salaryOrderId: number | null;
+    salaryOrderNumber: string | null;
 }
 
 export interface ISalaryLine {
@@ -88,4 +91,5 @@ export interface ISalaryCountResult {
     lessonPartsCount: number;
     linesCount: number;
     detailsCount: number;
+    orderPartsCount: number;
 }

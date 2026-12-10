@@ -65,6 +65,22 @@ describe("SalaryParts", () => {
         ]);
     });
 
+    //D227: ბრძანებით დანიშნულ ხელფასს გამოთვლა ქმნის: შეცვლისა და წაშლის ღილაკები არ აქვს
+    it("shows an order's salary with its order number and without edit buttons", () => {
+        renderParts(undefined, [
+            salaryPart({ salaryPartTypeId: 8, salaryPartTypeName: "დირექტორის ხელფასი", salaryOrderId: 12, salaryOrderNumber: "26.12" }),
+        ]);
+
+        const orderRow = screen.getAllByRole("row")[1];
+        expect(Array.from(orderRow.children).map((c) => c.textContent)).toEqual([
+            "Beta Bob / T3.05",
+            "დირექტორის ხელფასი",
+            "800.00",
+            "ბრძანებით № 26.12",
+        ]);
+        expect(within(orderRow).queryAllByRole("button")).toHaveLength(0);
+    });
+
     it("offers no second new part while one is being added", () => {
         renderParts();
         expect(addButton()).toBeEnabled();

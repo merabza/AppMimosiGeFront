@@ -82,8 +82,14 @@ export function isPartAmountInvalid(form: ISalaryPartForm, types: ISalaryPartTyp
     return isDeductionType(types, form.salaryPartTypeId) && Number(form.spAmount) <= 0;
 }
 
+//გამოთვლით შექმნილი მდგენელი: ჩატარებული გაკვეთილების ხელფასი და ბრძანებით დანიშნული ხელფასი (D227)
 export function isPartCalculated(part: ISalaryPart): boolean {
-    return part.salaryPartTypeId === lessonSalaryPartTypeId;
+    return part.salaryPartTypeId === lessonSalaryPartTypeId || part.salaryOrderId !== null;
+}
+
+//გამოთვლით შექმნილი მდგენელის წარწერა სიაში
+export function calculatedPartNote(part: ISalaryPart): string {
+    return part.salaryOrderNumber === null ? "გამოთვლით" : `ბრძანებით № ${part.salaryOrderNumber}`;
 }
 
 //მდგენელის წაშლის კითხვა: თანამშრომელი, ტიპი (ტიპის გარეშე ცარიელი) და თანხა

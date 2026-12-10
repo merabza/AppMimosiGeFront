@@ -155,6 +155,8 @@ export function salaryPart(changes: Partial<ISalaryPart> = {}): ISalaryPart {
         salaryPartTypeId: 3,
         salaryPartTypeName: "დანამატი",
         spAmount: 800,
+        salaryOrderId: null,
+        salaryOrderNumber: null,
         ...changes,
     };
 }

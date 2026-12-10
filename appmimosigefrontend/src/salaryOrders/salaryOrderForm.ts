@@ -1,0 +1,126 @@
+//salaryOrderForm.ts
+
+import type {
+    ISalaryOrder,
+    ISalaryOrderAssignmentLookup,
+    ISalaryOrderEmployee,
+    ISalaryOrderRequest,
+    ISalaryOrderRow,
+} from "../redux/types/salaryOrdersTypes";
+import { formatDate, toDateInputValue } from "../studentContracts/dateFormat";
+import type { ISalaryOrderAmounts } from "./salaryOrderAmounts";
+import { SalaryOrderType } from "./salaryOrderType";
+
+//ბრძანების ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში; თარიღი "YYYY-MM-DD"
+export interface ISalaryOrderForm {
+    orderType: number;
+    orderDate: string;
+    teacherContractId: string;
+    salaryPartTypeId: string;
+    assignmentOrderId: string;
+    grossAmount: string;
+    pension2: string;
+    incomeTax: string;
+    netAmount: string;
+}
+
+export type SalaryOrderAmountsForm = Pick<ISalaryOrderForm, "grossAmount" | "pension2" | "incomeTax" | "netAmount">;
+
+export function newSalaryOrderForm(orderType: number): ISalaryOrderForm {
+    return {
+        orderType,
+        orderDate: "",
+        teacherContractId: "",
+        salaryPartTypeId: "",
+        assignmentOrderId: "",
+        grossAmount: "",
+        pension2: "",
+        incomeTax: "",
+        netAmount: "",
+    };
+}
+
+function amountText(value: number | null): string {
+    return value === null ? "" : value.toFixed(2);
+}
+
+export function amountsToForm(amounts: ISalaryOrderAmounts): SalaryOrderAmountsForm {
+    return {
+        grossAmount: amountText(amounts.grossAmount),
+        pension2: amountText(amounts.pension2),
+        incomeTax: amountText(amounts.incomeTax),
+        netAmount: amountText(amounts.netAmount),
+    };
+}
+
+export function salaryOrderToForm(order: ISalaryOrder): ISalaryOrderForm {
+    return {
+        orderType: order.orderType,
+        orderDate: toDateInputValue(order.orderDate),
+        teacherContractId: String(order.teacherContractId),
+        salaryPartTypeId: order.salaryPartTypeId === null ? "" : String(order.salaryPartTypeId),
+        assignmentOrderId: order.assignmentOrderId === null ? "" : String(order.assignmentOrderId),
+        grossAmount: amountText(order.grossAmount),
+        pension2: amountText(order.pension2),
+        incomeTax: amountText(order.incomeTax),
+        netAmount: amountText(order.netAmount),
+    };
+}
+
+//დანიშვნა თანამშრომელს, ხელფასის სახეს და დარიცხულს აგზავნის (დანარჩენ თანხებს სერვერი თავად ითვლის), მოხსნა
+//მხოლოდ დანიშვნას
+export function salaryOrderFormToRequest(form: ISalaryOrderForm): ISalaryOrderRequest {
+    const assignment = form.orderType === SalaryOrderType.Assignment;
+    return {
+        orderType: form.orderType,
+        orderDate: form.orderDate,
+        teacherContractId: assignment ? Number(form.teacherContractId) : null,
+        salaryPartTypeId: assignment ? Number(form.salaryPartTypeId) : null,
+        grossAmount: assignment ? Number(form.grossAmount) : null,
+        assignmentOrderId: assignment ? null : Number(form.assignmentOrderId),
+    };
+}
+
+//შესანახად სავალდებულო ველები შევსებულია, დანიშვნის დარიცხული კი დადებითია
+export function isSalaryOrderFormComplete(form: ISalaryOrderForm): boolean {
+    if (form.orderDate === "") return false;
+    if (form.orderType === SalaryOrderType.Removal) return form.assignmentOrderId !== "";
+    return form.teacherContractId !== "" && form.salaryPartTypeId !== "" && Number(form.grossAmount) > 0;
+}
+
+//ბრძანებით ხელფასი ინდ. მეწარმის გარდა ყველას ენიშნება (სერვერი მას უარყოფს)
+export function assignableEmployees(employees: ISalaryOrderEmployee[]): ISalaryOrderEmployee[] {
+    return employees.filter((employee) => !employee.indEnt);
+}
+
+//მოსახსნელი დანიშვნები: ჯერ მოუხსნელი და, შეცვლისას, ამავე ბრძანებით მოხსნილი
+export function removableAssignments(
+    assignments: ISalaryOrderAssignmentLookup[],
+    removalOrderId: number | null
+): ISalaryOrderAssignmentLookup[] {
+    return assignments.filter((a) => a.removalOrderId === null || a.removalOrderId === removalOrderId);
+}
+
+export function assignmentOptionText(assignment: ISalaryOrderAssignmentLookup): string {
+    return [
+        `№ ${assignment.number}`,
+        assignment.employeeName,
+        assignment.salaryPartTypeName ?? "",
+        assignment.grossAmount.toFixed(2),
+        `${formatDate(assignment.orderDate)}-დან`,
+    ].join(", ");
+}
+
+//სიის შენიშვნა: მოხსნა მის დანიშვნას ასახელებს, მოხსნილი დანიშვნა თავის მოხსნას, გაცემული ხელფასი ბრძანებას კეტავს
+export function salaryOrderNote(row: ISalaryOrderRow): string {
+    const notes: string[] = [];
+    if (row.orderType === SalaryOrderType.Removal) notes.push(`მოხსნილია დანიშვნა № ${row.assignmentNumber ?? ""}`);
+    else if (row.removalNumber !== null)
+        notes.push(`მოხსნილია ${formatDate(row.removalDate)}-დან (№ ${row.removalNumber})`);
+    if (row.isLocked) notes.push("ხელფასი გაცემულია, აღარ იცვლება");
+    return notes.join("; ");
+}
+
+export function salaryOrderDeleteQuestion(number: string): string {
+    return `დარწმუნებული ხართ, რომ გსურთ წაშალოთ ბრძანება № ${number}? ნომერი თავიდან აღარ გაიცემა`;
+}

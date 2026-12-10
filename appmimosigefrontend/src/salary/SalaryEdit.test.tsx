@@ -221,7 +221,7 @@ describe("SalaryEdit", () => {
         it("asks before replacing the lines and shows the result", async () => {
             const calls = serve(salaryHeaderData(), () => ({
                 status: 200,
-                body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15 },
+                body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15, orderPartsCount: 2 },
             }));
             renderEditor("/salaryEdit/2");
             await screen.findByText("ხელფასის უწყისი 05.10.2026");
@@ -229,14 +229,15 @@ describe("SalaryEdit", () => {
             fireEvent.click(button(/გამოთვლა/));
             expect(
                 await screen.findByText(
-                    "უწყისის სტრიქონები და ჩატარებული გაკვეთილების ხელფასი წაიშლება და თავიდან დაითვლება " +
-                        "(ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
+                    "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი და ბრძანებით დანიშნული ხელფასი " +
+                        "წაიშლება და თავიდან დაითვლება (ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
                 )
             ).toBeInTheDocument();
             await confirm();
 
             expect(await screen.findByText(/გამოითვალა: 7 სტრიქონი/)).toHaveTextContent(
-                "გამოითვალა: 7 სტრიქონი, ჩატარებული გაკვეთილების 6 მდგენელი, 15 დეტალი"
+                "გამოითვალა: 7 სტრიქონი, ჩატარებული გაკვეთილების 6 მდგენელი, ბრძანებით დანიშნული ხელფასის 2 " +
+                    "მდგენელი, 15 დეტალი"
             );
             expect(changes(calls)).toEqual([["POST", "/salary/2/count", undefined]]);
         });

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { salaryHeaderData, salaryLine, salaryLookups, salaryPart } from "../testUtils/salaryTestStore";
 import {
+    calculatedPartNote,
     declarationFileName,
     emptySalaryPartForm,
     formatMoney,
@@ -63,6 +64,15 @@ describe("salaryForm", () => {
         expect(isPartCalculated(salaryPart({ salaryPartTypeId: 1 }))).toBe(true);
         expect(isPartCalculated(salaryPart({ salaryPartTypeId: 3 }))).toBe(false);
         expect(isPartCalculated(salaryPart({ salaryPartTypeId: null }))).toBe(false);
+    });
+
+    //D227: ბრძანებით დანიშნულ ხელფასს გამოთვლა ქმნის, ტიპის მიუხედავად
+    it("an order's salary is not entered by hand either", () => {
+        const orderPart = salaryPart({ salaryPartTypeId: 3, salaryOrderId: 12, salaryOrderNumber: "26.12" });
+
+        expect(isPartCalculated(orderPart)).toBe(true);
+        expect(calculatedPartNote(orderPart)).toBe("ბრძანებით № 26.12");
+        expect(calculatedPartNote(salaryPart({ salaryPartTypeId: 1 }))).toBe("გამოთვლით");
     });
 
     it("the delete question names the employee, the type and the amount", () => {

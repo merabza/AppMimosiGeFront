@@ -237,7 +237,8 @@ const SalaryEdit: FC = () => {
                     {countResult && (
                         <Alert variant="success" show onClose={() => setCountResult(null)} dismissible>
                             გამოითვალა: {countResult.linesCount} სტრიქონი, ჩატარებული გაკვეთილების{" "}
-                            {countResult.lessonPartsCount} მდგენელი, {countResult.detailsCount} დეტალი
+                            {countResult.lessonPartsCount} მდგენელი, ბრძანებით დანიშნული ხელფასის{" "}
+                            {countResult.orderPartsCount} მდგენელი, {countResult.detailsCount} დეტალი
                         </Alert>
                     )}
                 </>
@@ -269,8 +270,8 @@ const SalaryEdit: FC = () => {
                 title="გამოთვლა"
                 text={
                     header && header.lines.length > 0
-                        ? "უწყისის სტრიქონები და ჩატარებული გაკვეთილების ხელფასი წაიშლება და თავიდან დაითვლება " +
-                          "(ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
+                        ? "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი და ბრძანებით დანიშნული ხელფასი " +
+                          "წაიშლება და თავიდან დაითვლება (ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
                         : "უწყისი გამოითვლება. გავაგრძელო?"
                 }
                 primaryButtonText="დიახ"

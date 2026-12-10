@@ -13,6 +13,7 @@ import {
 } from "../redux/api/salaryApi";
 import type { ISalaryFormLookups, ISalaryPart } from "../redux/types/salaryTypes";
 import {
+    calculatedPartNote,
     emptySalaryPartForm,
     formatMoney,
     isDeductionType,
@@ -35,7 +36,7 @@ interface SalaryPartsProps {
 type EditedPart = "new" | number;
 
 //უწყისის მდგენელები (Access-ში ფორმა არ ჰქონდა, ცხრილში პირდაპირ იწერებოდა). ჩატარებული გაკვეთილების ხელფასს
-//(ტიპი 1) გამოთვლა ქმნის და აქ მხოლოდ ჩანს
+//(ტიპი 1) და ბრძანებით დანიშნულ ხელფასს (D227) გამოთვლა ქმნის და აქ მხოლოდ ჩანს
 const SalaryParts: FC<SalaryPartsProps> = ({ shId, parts, lookups }) => {
     const dispatch = useAppDispatch();
     const [createPart, { isLoading: creating }] = useCreateSalaryPartMutation();
@@ -114,7 +115,7 @@ const SalaryParts: FC<SalaryPartsProps> = ({ shId, parts, lookups }) => {
                             <td className="text-end">{formatMoney(part.spAmount)}</td>
                             <td className="text-end">
                                 {isPartCalculated(part) ? (
-                                    <small className="text-muted">გამოთვლით</small>
+                                    <small className="text-muted">{calculatedPartNote(part)}</small>
                                 ) : (
                                     <>
                                         <Button

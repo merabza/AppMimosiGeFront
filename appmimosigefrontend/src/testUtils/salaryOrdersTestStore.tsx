@@ -1,0 +1,195 @@
+//salaryOrdersTestStore.tsx
+
+import { configureStore } from "@reduxjs/toolkit";
+import { render } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { Provider } from "react-redux";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+
+import alertReducer from "../appcarcass/redux/slices/alertSlice";
+import appParametersReducer from "../appcarcass/redux/slices/appParametersSlice";
+import navMenuReducer, { setMenuLoading, setNavMenu } from "../appcarcass/redux/slices/navMenuSlice";
+import userReducer, { setUser } from "../appcarcass/redux/slices/userSlice";
+import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
+import { salaryOrdersApi } from "../redux/api/salaryOrdersApi";
+import type {
+    ISalaryOrder,
+    ISalaryOrderFormLookups,
+    ISalaryOrderPrint,
+    ISalaryOrderRow,
+} from "../redux/types/salaryOrdersTypes";
+import LocationProbe, { BackButton } from "./LocationProbe";
+import { mainMenu, type MenuState } from "./studentContractsTestStore";
+import { testBaseUrl } from "./testStore";
+
+// a store with a logged-in user and the main menu in the requested state; "withRight" has the salary orders item,
+// "withoutRight" only the salary page
+export function createSalaryOrdersStore(menu: MenuState = "withRight") {
+    const store = configureStore({
+        reducer: {
+            [salaryOrdersApi.reducerPath]: salaryOrdersApi.reducer,
+            alertState: alertReducer,
+            appParametersState: appParametersReducer,
+            navMenuState: navMenuReducer,
+            userState: userReducer,
+        },
+        preloadedState: {
+            appParametersState: { appName: "test", baseUrl: testBaseUrl },
+        },
+        middleware: (getDefaultMiddleware) =>
+            getDefaultMiddleware({ serializableCheck: false }).concat(salaryOrdersApi.middleware),
+    });
+    store.dispatch(setUser({ token: "token" } as unknown as IAppUser));
+    if (menu === "withRight") store.dispatch(setNavMenu(mainMenu("salary", "salaryOrders")));
+    if (menu === "withoutRight") store.dispatch(setNavMenu(mainMenu("salary")));
+    if (menu === "loading") store.dispatch(setMenuLoading(true));
+    return store;
+}
+
+export type SalaryOrdersStore = ReturnType<typeof createSalaryOrdersStore>;
+
+// renders the element on the given route; the other page routes render a marker text
+export function renderSalaryOrdersOnRoute(
+    element: ReactElement,
+    store: SalaryOrdersStore,
+    path: string,
+    ...urls: string[]
+) {
+    return render(
+        <Provider store={store}>
+            <MemoryRouter initialEntries={urls} initialIndex={urls.length - 1}>
+                <Routes>
+                    <Route path={path} element={element} />
+                    <Route path="/salaryOrders" element={<div>list page</div>} />
+                    <Route path="/salaryOrderEdit/:orderId" element={<div>edit page</div>} />
+                </Routes>
+                <LocationProbe />
+                <BackButton />
+            </MemoryRouter>
+        </Provider>
+    );
+}
+
+// employees sorted by name (1 in the pension scheme, 5 not, 7 an individual entrepreneur), two salary types and
+// two assignments, the second one removed by order 9 (synthetic names)
+export const salaryOrderLookups: ISalaryOrderFormLookups = {
+    employees: [
+        {
+            id: 1,
+            name: "Alpha Ann / T3.01",
+            pensionScheme: true,
+            indEnt: false,
+            contractDate: "2026-09-01T00:00:00",
+            contractEndDate: null,
+        },
+        {
+            id: 5,
+            name: "Beta Bob / T3.05",
+            pensionScheme: false,
+            indEnt: false,
+            contractDate: "2026-09-01T00:00:00",
+            contractEndDate: null,
+        },
+        {
+            id: 7,
+            name: "Gamma Gia / T3.07",
+            pensionScheme: true,
+            indEnt: true,
+            contractDate: "2026-09-01T00:00:00",
+            contractEndDate: null,
+        },
+    ],
+    salaryTypes: [
+        { id: 2, name: "ხელფასი ადმინისტრაციაში" },
+        { id: 8, name: "დირექტორის ხელფასი" },
+    ],
+    assignments: [
+        {
+            id: 12,
+            number: "26.12",
+            orderDate: "2026-12-01T00:00:00",
+            teacherContractId: 1,
+            employeeName: "Alpha Ann / T3.01",
+            salaryPartTypeName: "დირექტორის ხელფასი",
+            grossAmount: 1250,
+            removalOrderId: null,
+        },
+        {
+            id: 7,
+            number: "26.7",
+            orderDate: "2026-10-01T00:00:00",
+            teacherContractId: 5,
+            employeeName: "Beta Bob / T3.05",
+            salaryPartTypeName: "ხელფასი ადმინისტრაციაში",
+            grossAmount: 500,
+            removalOrderId: 9,
+        },
+    ],
+};
+
+export function salaryOrderRow(changes: Partial<ISalaryOrderRow> = {}): ISalaryOrderRow {
+    return {
+        id: 12,
+        orderType: 1,
+        number: "26.12",
+        issueDate: "2026-12-10T00:00:00",
+        orderDate: "2026-12-01T00:00:00",
+        teacherContractId: 1,
+        employeeName: "Alpha Ann / T3.01",
+        salaryPartTypeName: "დირექტორის ხელფასი",
+        grossAmount: 1250,
+        netAmount: 980,
+        assignmentOrderId: null,
+        assignmentNumber: null,
+        removalOrderId: null,
+        removalNumber: null,
+        removalDate: null,
+        isLocked: false,
+        ...changes,
+    };
+}
+
+// assignment 12 of employee 1 (in the pension scheme): gross 1250, N = 1000
+export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrder {
+    return {
+        id: 12,
+        orderType: 1,
+        number: "26.12",
+        issueDate: "2026-12-10T00:00:00",
+        orderDate: "2026-12-01T00:00:00",
+        teacherContractId: 1,
+        assignmentOrderId: null,
+        salaryPartTypeId: 8,
+        grossAmount: 1250,
+        pension2: 25,
+        incomeTax: 245,
+        netAmount: 980,
+        removalOrderId: null,
+        isLocked: false,
+        ...changes,
+    };
+}
+
+export function salaryOrderPrintData(changes: Partial<ISalaryOrderPrint> = {}): ISalaryOrderPrint {
+    return {
+        id: 12,
+        orderType: 1,
+        number: "26.12",
+        issueDate: "2026-12-10T00:00:00",
+        orderDate: "2026-12-01T00:00:00",
+        organizationName: "ორგანიზაცია",
+        signerTitle: "დირექტორი",
+        signerName: "Omega Ola",
+        employeeName: "Ann Alpha",
+        contractNumber: "T3.01",
+        salaryPartTypeName: "დირექტორის ხელფასი",
+        grossAmount: 1250,
+        pension2: 25,
+        incomeTax: 245,
+        netAmount: 980,
+        assignmentNumber: null,
+        assignmentIssueDate: null,
+        assignmentOrderDate: null,
+        ...changes,
+    };
+}
