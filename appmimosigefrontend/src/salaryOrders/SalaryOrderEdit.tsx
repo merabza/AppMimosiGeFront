@@ -43,6 +43,7 @@ import { SalaryOrderType } from "./salaryOrderType";
 
 const amountFields: { field: SalaryAmountField; label: string }[] = [
     { field: "grossAmount", label: "დარიცხული" },
+    { field: "netBase", label: "თანხა" },
     { field: "pension2", label: "საპენსიო 2%" },
     { field: "incomeTax", label: "საშემოსავლო" },
     { field: "netAmount", label: "ხელზე ასაღები" },
@@ -56,13 +57,13 @@ type AmountsProps = {
     onBlur: (field: SalaryAmountField, value: string) => void;
 };
 
-//ოთხი თანხა: ერთის შეყვანის (ველიდან გასვლის) შემდეგ დანარჩენი ითვლება და ბადეზე მრგვალდება (D225). თანამშრომლის
+//ხუთი თანხა: ერთის შეყვანის (ველიდან გასვლის) შემდეგ დანარჩენი ითვლება და ბადეზე მრგვალდება (D225). თანამშრომლის
 //არჩევამდე თანხები არ ითვლება, საპენსიოში ჩაურთველს საპენსიო არ აქვს
 const SalaryOrderAmounts: FC<AmountsProps> = ({ form, pensionScheme, adjusted, onChange, onBlur }) => (
     <>
         <Row>
             {amountFields.map(({ field, label }) => (
-                <Col sm="3" key={field}>
+                <Col sm key={field}>
                     <Form.Group className="mb-2">
                         <Form.Label htmlFor={field}>{label}</Form.Label>
                         {/* ტექსტის ველი: number-ის ველს React რიცხვით ტოლ მნიშვნელობაზე არ ცვლის ("1250" → "1250.00"),
@@ -83,8 +84,8 @@ const SalaryOrderAmounts: FC<AmountsProps> = ({ form, pensionScheme, adjusted, o
         {pensionScheme === null && <Form.Text>ჯერ თანამშრომელი აირჩიეთ</Form.Text>}
         {adjusted && (
             <Form.Text>
-                თანხა უწყისის დამრგვალებაზე გასწორდა: საპენსიოში ჩართულის ხელფასი 2.50 ლარის ჯერადი დარიცხულით
-                ითვლება, სხვისი 0.05 ლარის ჯერადით
+                შეყვანილი თანხა უწყისის დამრგვალებაზე გასწორდა: საპენსიოში ჩართულის ხელფასი 2.50 ლარის ჯერადი
+                დარიცხულით (2 ლარის ჯერადი „თანხით“) ითვლება, სხვისი 0.05 ლარის ჯერადით (0.04 ლარის ჯერადი „თანხით“)
             </Form.Text>
         )}
     </>
@@ -189,7 +190,7 @@ const SalaryOrderEdit: FC = () => {
     const setField = <K extends keyof ISalaryOrderForm>(field: K, value: ISalaryOrderForm[K]) =>
         setForm((f) => (f ? { ...f, [field]: value } : f));
 
-    //ერთი თანხიდან ოთხივე, ბადეზე ზემოთ დამრგვალებით
+    //ერთი თანხიდან ხუთივე, ბადეზე ზემოთ დამრგვალებით
     function recalculate(field: SalaryAmountField, value: string, pension: boolean | null) {
         if (pension === null) return;
         const amounts = salaryOrderAmounts(field, value, pension);

@@ -4,12 +4,15 @@
 //N = 0.8 × დარიცხული; საპენსიოში ჩართულისთვის საპენსიო 2% = 0.025 N, საშემოსავლო 0.245 N, ხელზე 0.98 N, სხვებისთვის
 //საშემოსავლო N/4, ხელზე N. რომელი თანხაც არ უნდა შეიყვანონ, N ზემოთ მრგვალდება უწყისის ბადეზე (საპენსიოში
 //ჩართულისთვის 2 ლარის, სხვებისთვის 0.04 ლარის ჯერადი), რომ უწყისმა ბრძანების თანხა ზუსტად გადაიხადოს. ანგარიში
-//მთელ თეთრებშია: ორი მთელის გაყოფა ზუსტად მრგვალდება, ამიტომ ათწილადის ცდომილება N-ს ზედმეტ ნაბიჯზე ვერ აიყვანს
+//მთელ თეთრებშია: ორი მთელის გაყოფა ზუსტად მრგვალდება, ამიტომ ათწილადის ცდომილება N-ს ზედმეტ ნაბიჯზე ვერ აიყვანს.
+//თავად N ფორმაში „თანხაა“ (netBase): თანხა, საპენსიო რომ არ ყოფილიყო, ანუ უწყისის მდგენელის თანხა სრულ თვეში. ის
+//დარიცხულიდან ითვლება და არ ინახება
 
-export type SalaryAmountField = "grossAmount" | "pension2" | "incomeTax" | "netAmount";
+export type SalaryAmountField = "grossAmount" | "netBase" | "pension2" | "incomeTax" | "netAmount";
 
 export interface ISalaryOrderAmounts {
     grossAmount: number;
+    netBase: number;
     pension2: number;
     incomeTax: number;
     netAmount: number;
@@ -36,6 +39,8 @@ export function netBaseFrom(field: SalaryAmountField, value: number, pensionSche
     switch (field) {
         case "grossAmount":
             return roundUpToGrid(tetri * 4, 5, step);
+        case "netBase":
+            return roundUpToGrid(tetri, 1, step);
         case "netAmount":
             return pensionScheme ? roundUpToGrid(tetri * 50, 49, step) : roundUpToGrid(tetri, 1, step);
         case "incomeTax":
@@ -45,7 +50,7 @@ export function netBaseFrom(field: SalaryAmountField, value: number, pensionSche
     }
 }
 
-//ოთხივე თანხა ბადეზე მდგომი N-იდან (თეთრებში): ყველა გაყოფა მთელ თეთრს იძლევა
+//ხუთივე თანხა ბადეზე მდგომი N-იდან (თეთრებში): ყველა გაყოფა მთელ თეთრს იძლევა
 export function amountsFromNetBase(netBase: number, pensionScheme: boolean): ISalaryOrderAmounts {
     const gross = (netBase * 5) / 4;
     const pension2 = pensionScheme ? netBase / 40 : 0;
@@ -53,13 +58,20 @@ export function amountsFromNetBase(netBase: number, pensionScheme: boolean): ISa
     const net = pensionScheme ? (netBase * 49) / 50 : netBase;
     return {
         grossAmount: gross / 100,
+        netBase: netBase / 100,
         pension2: pension2 / 100,
         incomeTax: incomeTax / 100,
         netAmount: net / 100,
     };
 }
 
-//ერთი შეყვანილი თანხიდან ოთხივე; null: თანხა არ ითვლება (ცარიელი, არარიცხვი, არადადებითი, ან საპენსიოში
+//შენახული ბრძანების „თანხა“ დარიცხულიდან, დამრგვალების გარეშე: ბადე საპენსიოში ჩართულობაზეა დამოკიდებული, ის კი
+//ბრძანების შენახვის შემდეგ შეიძლება შეიცვალოს
+export function netBaseOfGross(grossAmount: number): number {
+    return (toTetri(grossAmount) * 4) / 5 / 100;
+}
+
+//ერთი შეყვანილი თანხიდან ხუთივე; null: თანხა არ ითვლება (ცარიელი, არარიცხვი, არადადებითი, ან საპენსიოში
 //ჩაურთველის საპენსიო)
 export function salaryOrderAmounts(
     field: SalaryAmountField,

@@ -45,9 +45,17 @@ describe("salaryOrderPrintText", () => {
             ["თანამშრომელი", "Ann Alpha (კონტრაქტი № T3.01)"],
             ["ხელფასის სახე", "დირექტორის ხელფასი"],
             ["დარიცხული", "1250.00 ლარი"],
+            ["თანხა", "1000.00 ლარი"],
             ["საპენსიო 2%", "25.00 ლარი"],
             ["საშემოსავლო", "245.00 ლარი"],
             ["ხელზე ასაღები", "980.00 ლარი"],
+        ]);
+    });
+
+    it("prints the amount without pension as exactly four fifths of the gross", () => {
+        expect(salaryOrderPrintFields(salaryOrderPrintData({ grossAmount: 1000.05 }))[3]).toEqual([
+            "თანხა",
+            "800.04 ლარი",
         ]);
     });
 

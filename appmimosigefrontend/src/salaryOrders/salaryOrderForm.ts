@@ -8,10 +8,11 @@ import type {
     ISalaryOrderRow,
 } from "../redux/types/salaryOrdersTypes";
 import { formatDate, toDateInputValue } from "../studentContracts/dateFormat";
-import type { ISalaryOrderAmounts } from "./salaryOrderAmounts";
+import { netBaseOfGross, type ISalaryOrderAmounts } from "./salaryOrderAmounts";
 import { SalaryOrderType } from "./salaryOrderType";
 
-//ბრძანების ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში; თარიღი "YYYY-MM-DD"
+//ბრძანების ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში; თარიღი "YYYY-MM-DD". netBase „თანხაა“ (0.8 ×
+//დარიცხული), მხოლოდ ფორმაში
 export interface ISalaryOrderForm {
     orderType: number;
     orderDate: string;
@@ -19,12 +20,16 @@ export interface ISalaryOrderForm {
     salaryPartTypeId: string;
     assignmentOrderId: string;
     grossAmount: string;
+    netBase: string;
     pension2: string;
     incomeTax: string;
     netAmount: string;
 }
 
-export type SalaryOrderAmountsForm = Pick<ISalaryOrderForm, "grossAmount" | "pension2" | "incomeTax" | "netAmount">;
+export type SalaryOrderAmountsForm = Pick<
+    ISalaryOrderForm,
+    "grossAmount" | "netBase" | "pension2" | "incomeTax" | "netAmount"
+>;
 
 export function newSalaryOrderForm(orderType: number): ISalaryOrderForm {
     return {
@@ -34,6 +39,7 @@ export function newSalaryOrderForm(orderType: number): ISalaryOrderForm {
         salaryPartTypeId: "",
         assignmentOrderId: "",
         grossAmount: "",
+        netBase: "",
         pension2: "",
         incomeTax: "",
         netAmount: "",
@@ -47,6 +53,7 @@ function amountText(value: number | null): string {
 export function amountsToForm(amounts: ISalaryOrderAmounts): SalaryOrderAmountsForm {
     return {
         grossAmount: amountText(amounts.grossAmount),
+        netBase: amountText(amounts.netBase),
         pension2: amountText(amounts.pension2),
         incomeTax: amountText(amounts.incomeTax),
         netAmount: amountText(amounts.netAmount),
@@ -61,6 +68,7 @@ export function salaryOrderToForm(order: ISalaryOrder): ISalaryOrderForm {
         salaryPartTypeId: order.salaryPartTypeId === null ? "" : String(order.salaryPartTypeId),
         assignmentOrderId: order.assignmentOrderId === null ? "" : String(order.assignmentOrderId),
         grossAmount: amountText(order.grossAmount),
+        netBase: amountText(order.grossAmount === null ? null : netBaseOfGross(order.grossAmount)),
         pension2: amountText(order.pension2),
         incomeTax: amountText(order.incomeTax),
         netAmount: amountText(order.netAmount),

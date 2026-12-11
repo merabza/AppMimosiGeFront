@@ -26,13 +26,14 @@ describe("salaryOrderForm", () => {
             salaryPartTypeId: "",
             assignmentOrderId: "",
             grossAmount: "",
+            netBase: "",
             pension2: "",
             incomeTax: "",
             netAmount: "",
         });
     });
 
-    it("fills the form from an assignment with two decimals", () => {
+    it("fills the form from an assignment with two decimals and its amount without pension", () => {
         expect(assignmentForm()).toEqual({
             orderType: 1,
             orderDate: "2026-12-01",
@@ -40,6 +41,7 @@ describe("salaryOrderForm", () => {
             salaryPartTypeId: "8",
             assignmentOrderId: "",
             grossAmount: "1250.00",
+            netBase: "1000.00",
             pension2: "25.00",
             incomeTax: "245.00",
             netAmount: "980.00",
@@ -59,12 +61,26 @@ describe("salaryOrderForm", () => {
             })
         );
 
-        expect(form).toMatchObject({ assignmentOrderId: "7", salaryPartTypeId: "", grossAmount: "", netAmount: "" });
+        expect(form).toMatchObject({
+            assignmentOrderId: "7",
+            salaryPartTypeId: "",
+            grossAmount: "",
+            netBase: "",
+            netAmount: "",
+        });
+    });
+
+    //შენახული დარიცხული ბადეზეა იმ საპენსიოთი, რომლითაც ჩაიწერა: „თანხა“ მისი ზუსტი ოთხი მეხუთედია
+    it("takes the amount without pension of a saved order as four fifths of its gross", () => {
+        expect(salaryOrderToForm(salaryOrderData({ grossAmount: 1000.05 })).netBase).toBe("800.04");
     });
 
     it("turns amounts into the form's texts", () => {
-        expect(amountsToForm({ grossAmount: 1235, pension2: 24.7, incomeTax: 242.06, netAmount: 968.24 })).toEqual({
+        expect(
+            amountsToForm({ grossAmount: 1235, netBase: 988, pension2: 24.7, incomeTax: 242.06, netAmount: 968.24 })
+        ).toEqual({
             grossAmount: "1235.00",
+            netBase: "988.00",
             pension2: "24.70",
             incomeTax: "242.06",
             netAmount: "968.24",

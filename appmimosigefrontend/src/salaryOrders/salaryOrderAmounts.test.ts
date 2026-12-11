@@ -1,22 +1,24 @@
 //salaryOrderAmounts.test.ts
 
 import { describe, expect, it } from "vitest";
-import { amountsFromNetBase, netBaseFrom, salaryOrderAmounts } from "./salaryOrderAmounts";
+import { amountsFromNetBase, netBaseFrom, netBaseOfGross, salaryOrderAmounts } from "./salaryOrderAmounts";
 
 //იგივე მნიშვნელობები, რაც backend-ის SalaryOrderAmountsTests-ში (D225)
 describe("salaryOrderAmounts", () => {
-    it("computes all four amounts from the gross of a pension participant", () => {
+    it("computes all five amounts from the gross of a pension participant", () => {
         expect(salaryOrderAmounts("grossAmount", "1000", true)).toEqual({
             grossAmount: 1000,
+            netBase: 800,
             pension2: 20,
             incomeTax: 196,
             netAmount: 784,
         });
     });
 
-    it("computes all four amounts from the gross of a non-participant", () => {
+    it("computes all five amounts from the gross of a non-participant", () => {
         expect(salaryOrderAmounts("grossAmount", "1000", false)).toEqual({
             grossAmount: 1000,
+            netBase: 800,
             pension2: 0,
             incomeTax: 200,
             netAmount: 800,
@@ -27,6 +29,7 @@ describe("salaryOrderAmounts", () => {
     it("rounds a pension participant's gross up to the statement grid", () => {
         expect(salaryOrderAmounts("grossAmount", "1234", true)).toEqual({
             grossAmount: 1235,
+            netBase: 988,
             pension2: 24.7,
             incomeTax: 242.06,
             netAmount: 968.24,
@@ -42,16 +45,41 @@ describe("salaryOrderAmounts", () => {
     it("computes from the net amount", () => {
         expect(salaryOrderAmounts("netAmount", "1000", true)).toEqual({
             grossAmount: 1277.5,
+            netBase: 1022,
             pension2: 25.55,
             incomeTax: 250.39,
             netAmount: 1001.56,
         });
         expect(salaryOrderAmounts("netAmount", "800", false)).toEqual({
             grossAmount: 1000,
+            netBase: 800,
             pension2: 0,
             incomeTax: 200,
             netAmount: 800,
         });
+    });
+
+    //„თანხა“ თავად N-ია: საპენსიოში ჩართულისთვის 2-ის ჯერადამდე, სხვებისთვის 0.04-ის ჯერადამდე მრგვალდება
+    it("computes from the amount without pension", () => {
+        expect(salaryOrderAmounts("netBase", "1001", true)).toEqual({
+            grossAmount: 1252.5,
+            netBase: 1002,
+            pension2: 25.05,
+            incomeTax: 245.49,
+            netAmount: 981.96,
+        });
+        expect(salaryOrderAmounts("netBase", "1000.01", false)).toEqual({
+            grossAmount: 1250.05,
+            netBase: 1000.04,
+            pension2: 0,
+            incomeTax: 250.01,
+            netAmount: 1000.04,
+        });
+    });
+
+    it("keeps an amount without pension that is on the grid", () => {
+        expect(salaryOrderAmounts("netBase", "1000", true)?.grossAmount).toBe(1250);
+        expect(salaryOrderAmounts("netBase", "800.04", false)?.grossAmount).toBe(1000.05);
     });
 
     //980 / 0.98 ათწილადებით 1000.0000000000001-ია: თეთრების ანგარიში მას 1002-მდე არ ასწევს
@@ -76,12 +104,21 @@ describe("salaryOrderAmounts", () => {
 
     it("works in whole tetri", () => {
         expect(netBaseFrom("grossAmount", 1250, true)).toBe(100000);
+        expect(netBaseFrom("netBase", 1000, true)).toBe(100000);
         expect(netBaseFrom("netAmount", 0.04, false)).toBe(4);
         expect(amountsFromNetBase(200, true)).toEqual({
             grossAmount: 2.5,
+            netBase: 2,
             pension2: 0.05,
             incomeTax: 0.49,
             netAmount: 1.96,
         });
+    });
+
+    //შენახული დარიცხულის ოთხი მეხუთედი ზუსტად, ბადეზე დამრგვალების გარეშე
+    it("takes four fifths of a saved gross", () => {
+        expect(netBaseOfGross(1250)).toBe(1000);
+        expect(netBaseOfGross(1000.05)).toBe(800.04);
+        expect(netBaseOfGross(1277.5)).toBe(1022);
     });
 });

@@ -2,6 +2,7 @@
 
 import { georgianDateFrom } from "../groupOrders/groupOrderPrintText";
 import type { ISalaryOrderPrint } from "../redux/types/salaryOrdersTypes";
+import { netBaseOfGross } from "./salaryOrderAmounts";
 import { SalaryOrderType } from "./salaryOrderType";
 
 export function salaryOrderPrintTitle(orderType: number): string {
@@ -21,12 +22,14 @@ function lari(value: number): string {
     return `${value.toFixed(2)} ლარი`;
 }
 
-//ველები: თანამშრომელი, ხელფასის სახე და თანხები (მოხსნისას მოსახსნელი დანიშვნისა)
+//ველები: თანამშრომელი, ხელფასის სახე და თანხები (მოხსნისას მოსახსნელი დანიშვნისა). „თანხა“, როგორც რედაქტორში,
+//დარიცხულის ოთხი მეხუთედია
 export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, string][] {
     return [
         ["თანამშრომელი", `${print.employeeName} (კონტრაქტი № ${print.contractNumber})`],
         ["ხელფასის სახე", print.salaryPartTypeName],
         ["დარიცხული", lari(print.grossAmount)],
+        ["თანხა", lari(netBaseOfGross(print.grossAmount))],
         ["საპენსიო 2%", lari(print.pension2)],
         ["საშემოსავლო", lari(print.incomeTax)],
         ["ხელზე ასაღები", lari(print.netAmount)],

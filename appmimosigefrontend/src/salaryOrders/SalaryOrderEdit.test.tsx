@@ -47,7 +47,9 @@ const field = (label: string) => screen.getByLabelText(label) as HTMLInputElemen
 const button = (name: RegExp) => screen.getByRole("button", { name }) as HTMLButtonElement;
 const optionValues = (label: string) =>
     Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value);
-const amounts = () => ["დარიცხული", "საპენსიო 2%", "საშემოსავლო", "ხელზე ასაღები"].map((l) => field(l).value);
+const amounts = () =>
+    ["დარიცხული", "თანხა", "საპენსიო 2%", "საშემოსავლო", "ხელზე ასაღები"].map((l) => field(l).value);
+const roundingNote = /შეყვანილი თანხა უწყისის დამრგვალებაზე გასწორდა/;
 
 //blur-ს მნიშვნელობა არ გადაეცემა: სხვაგვარად React ბოლოს onChange-საც უშვებს და გამოთვლილ თანხას აკრეფილით ცვლის
 function typeAmount(label: string, value: string) {
@@ -81,8 +83,8 @@ describe("SalaryOrderEdit", () => {
             fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
             typeAmount("ხელზე ასაღები", "1000");
 
-            expect(amounts()).toEqual(["1277.50", "25.55", "250.39", "1001.56"]);
-            expect(screen.getByText(/თანხა უწყისის დამრგვალებაზე გასწორდა/)).toBeInTheDocument();
+            expect(amounts()).toEqual(["1277.50", "1022.00", "25.55", "250.39", "1001.56"]);
+            expect(screen.getByText(roundingNote)).toBeInTheDocument();
         });
 
         it("does not mention the rounding when the amount is already on the grid", async () => {
@@ -93,8 +95,26 @@ describe("SalaryOrderEdit", () => {
             fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
             typeAmount("დარიცხული", "1250");
 
-            expect(amounts()).toEqual(["1250.00", "25.00", "245.00", "980.00"]);
-            expect(screen.queryByText(/თანხა უწყისის დამრგვალებაზე გასწორდა/)).not.toBeInTheDocument();
+            expect(amounts()).toEqual(["1250.00", "1000.00", "25.00", "245.00", "980.00"]);
+            expect(screen.queryByText(roundingNote)).not.toBeInTheDocument();
+        });
+
+        //„თანხა“ (საპენსიოს გარეშე) საპენსიოში ჩართულისთვის 2-ის ჯერადამდე მრგვალდება: 1001 → 1002
+        it("fills every amount from the amount without pension", async () => {
+            serve();
+            renderEditor("/salaryOrderEdit?orderType=1");
+            await screen.findByText("ახალი ხელფასის დანიშვნის ბრძანება");
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
+
+            typeAmount("თანხა", "1001");
+
+            expect(amounts()).toEqual(["1252.50", "1002.00", "25.05", "245.49", "981.96"]);
+            expect(screen.getByText(roundingNote)).toBeInTheDocument();
+
+            typeAmount("თანხა", "1000");
+
+            expect(amounts()).toEqual(["1250.00", "1000.00", "25.00", "245.00", "980.00"]);
+            expect(screen.queryByText(roundingNote)).not.toBeInTheDocument();
         });
 
         it("has no pension for an employee outside the pension scheme", async () => {
@@ -106,7 +126,7 @@ describe("SalaryOrderEdit", () => {
             typeAmount("დარიცხული", "1000");
 
             expect(field("საპენსიო 2%")).toBeDisabled();
-            expect(amounts()).toEqual(["1000.00", "0.00", "200.00", "800.00"]);
+            expect(amounts()).toEqual(["1000.00", "800.00", "0.00", "200.00", "800.00"]);
         });
 
         it("recalculates from the gross when another employee is chosen", async () => {
@@ -118,7 +138,7 @@ describe("SalaryOrderEdit", () => {
 
             fireEvent.change(field("თანამშრომელი"), { target: { value: "5" } });
 
-            expect(amounts()).toEqual(["1250.00", "0.00", "250.00", "1000.00"]);
+            expect(amounts()).toEqual(["1250.00", "1000.00", "0.00", "250.00", "1000.00"]);
         });
 
         it("ignores an amount that cannot be computed", async () => {
@@ -129,7 +149,7 @@ describe("SalaryOrderEdit", () => {
 
             typeAmount("დარიცხული", "0");
 
-            expect(amounts()).toEqual(["0", "", "", ""]);
+            expect(amounts()).toEqual(["0", "", "", "", ""]);
             expect(button(/შექმნა/)).toBeDisabled();
         });
 
@@ -226,7 +246,7 @@ describe("SalaryOrderEdit", () => {
             expect(field("თანამშრომელი").value).toBe("1");
             expect(field("ხელფასის სახე").value).toBe("8");
             expect(field("ამოქმედების თარიღი")).toHaveValue("01.12.2026");
-            expect(amounts()).toEqual(["1250.00", "25.00", "245.00", "980.00"]);
+            expect(amounts()).toEqual(["1250.00", "1000.00", "25.00", "245.00", "980.00"]);
             const print = screen.getByRole("link", { name: /ბეჭდვის ფორმა/ });
             expect(print).toHaveAttribute("href", "/salaryOrderPrint/12");
             expect(print).toHaveAttribute("target", "_blank");
