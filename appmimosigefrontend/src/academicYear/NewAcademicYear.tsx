@@ -43,14 +43,14 @@ const NewAcademicYear: FC = () => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
     }, [dispatch]);
 
-    //დასახურავი წელი და თარიღი ერთხელ ივსება, წლების ჩატვირთვისას
-    useEffect(() => {
-        if (!info || closeAyId !== null) return;
+    //დასახურავი წელი და თარიღი ერთხელ ივსება, წლების ჩატვირთვისას. რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
+    if (info && closeAyId === null) {
         const year = defaultYearToClose(info.academicYears);
-        if (!year) return;
-        setCloseAyId(year.ayId);
-        setCloseDate(toDateInputValue(year.finishDate));
-    }, [info, closeAyId]);
+        if (year) {
+            setCloseAyId(year.ayId);
+            setCloseDate(toDateInputValue(year.finishDate));
+        }
+    }
 
     if (hasRight === false) return <h5>ახალი სასწავლო წლის დამატების უფლება არ გაქვთ</h5>;
 

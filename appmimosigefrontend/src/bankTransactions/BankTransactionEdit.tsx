@@ -83,6 +83,7 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
 
     //ჩარიცხვის ხელახლა ჩატვირთვისას (შენახვის შემდეგ) რედაქტორი სერვერის განაწილებას აჩვენებს
     useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- nextKey ref-ია და რენდერისას არ იცვლება, ამიტომ ეფექტშია
         setRows(sharesFromAllocations(bankTransaction.allocations));
         nextKey.current = bankTransaction.allocations.length;
     }, [bankTransaction]);

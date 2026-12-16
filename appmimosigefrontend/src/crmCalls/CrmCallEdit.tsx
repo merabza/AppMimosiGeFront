@@ -59,9 +59,9 @@ const CrmCallEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = crmCallId === undefined ? "new" : `edit/${crmCallId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (crmCallId === undefined) {
             setForm(
                 newCrmCallForm(
@@ -74,7 +74,7 @@ const CrmCallEdit: FC = () => {
             setForm(crmCallToForm(crmCall));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, lookups, defaultAcademicYearId, crmCall, crmCallLoading, crmCallId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));

@@ -88,18 +88,18 @@ const LessonEdit: FC = () => {
     const [formLessonId, setFormLessonId] = useState<number | null>(null);
     const [saved, setSaved] = useState(false);
 
-    //ფორმა ერთხელ ივსება თითო გაკვეთილზე, რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
-    useEffect(() => {
-        if (formLessonId === lessonId || !lesson || lessonLoading) return;
-        if (lesson.lessonId !== lessonId) return;
+    //ფორმა ერთხელ ივსება თითო გაკვეთილზე, რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს.
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
+    if (formLessonId !== lessonId && lesson && !lessonLoading && lesson.lessonId === lessonId) {
         const loaded = lessonToForm(lesson);
         setForm(loaded);
         setLoadedForm(loaded);
         setFormLessonId(lessonId);
-    }, [formLessonId, lesson, lessonLoading, lessonId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- სხვა გაკვეთილზე გადასვლა: შეტყობინება dispatch-ით სუფთავდება, ნიშანიც მასთან ერთად
         setSaved(false);
     }, [dispatch, lessonId]);
 

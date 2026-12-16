@@ -114,23 +114,24 @@ const GroupOrderEdit: FC = () => {
     });
 
     //ფორმა ერთხელ ივსება თითო ბრძანებაზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey =
         orderId === undefined ? `new/${newOrderType}/${newGroupId}` : `edit/${orderId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (orderId === undefined) {
-            if (newOrderType === null) return;
-            setForm(
-                newGroupOrderForm(
-                    newOrderType,
-                    todayDateInputValue(),
-                    defaultAcademicYearId,
-                    newGroupId
-                )
-            );
-            setSavedLines([]);
-            setCodeSuggestionFor(null);
-            setFormKey(currentKey);
+            if (newOrderType !== null) {
+                setForm(
+                    newGroupOrderForm(
+                        newOrderType,
+                        todayDateInputValue(),
+                        defaultAcademicYearId,
+                        newGroupId
+                    )
+                );
+                setSavedLines([]);
+                setCodeSuggestionFor(null);
+                setFormKey(currentKey);
+            }
         } else if (order && order.id === orderId && !orderLoading) {
             const loaded = groupOrderToForm(order);
             setForm(loaded);
@@ -138,17 +139,7 @@ const GroupOrderEdit: FC = () => {
             setCodeSuggestionFor(null);
             setFormKey(currentKey);
         }
-    }, [
-        currentKey,
-        formKey,
-        lookups,
-        defaultAcademicYearId,
-        order,
-        orderLoading,
-        orderId,
-        newOrderType,
-        newGroupId,
-    ]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
@@ -159,6 +150,7 @@ const GroupOrderEdit: FC = () => {
     //ჯგუფის გვერდიდან გახსნილი ახალი ბრძანება: სიის წელი ჯგუფის წელია
     useEffect(() => {
         if (!groupState) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- მოსული მონაცემი უკვე შევსებულ ფორმას არგებს (ეფექტები რიგით)
         setForm((f) =>
             f && f.academicYearId === "" && f.groupId === groupState.grpId.toString()
                 ? { ...f, academicYearId: groupState.academicYearId.toString() }
@@ -170,6 +162,7 @@ const GroupOrderEdit: FC = () => {
     //9-ში მოქმედი მასწავლებელი (withGroupState). სხვა ჯგუფის მდგომარეობა (ჯგუფი ახლახან შეიცვალა) არ გამოიყენება
     useEffect(() => {
         if (!groupState) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- მოსული მონაცემი უკვე შევსებულ ფორმას არგებს (ეფექტები რიგით)
         setForm((f) =>
             f && f.groupId === groupState.grpId.toString()
                 ? withGroupState(f, groupState, savedLines)
@@ -185,6 +178,7 @@ const GroupOrderEdit: FC = () => {
             : groupState?.weeklyHours;
     useEffect(() => {
         if (linesWeeklyHours === undefined) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- მოსული მონაცემი უკვე შევსებულ ფორმას არგებს (ეფექტები რიგით)
         setForm((f) =>
             f && !usesOwnScheduleHours(f.orderType) ? withLinesWeeklyHours(f, linesWeeklyHours) : f
         );
@@ -195,6 +189,7 @@ const GroupOrderEdit: FC = () => {
     const suggestionArrived = currentLookups !== undefined && !editLookupsFetching;
     useEffect(() => {
         if (codeSuggestionFor === null || !suggestionArrived) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- მოსული შეთავაზება უკვე შევსებულ ფორმას ავსებს (ეფექტები რიგით)
         setForm((f) =>
             f &&
             f.groupCode.trim() === "" &&

@@ -80,9 +80,9 @@ const TeacherContractEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = id === undefined ? "new" : `edit/${id}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (id === undefined) {
             setForm(newTeacherContractForm(todayDateInputValue()));
             setFormKey(currentKey);
@@ -90,7 +90,7 @@ const TeacherContractEdit: FC = () => {
             setForm(teacherContractToForm(contract));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, lookups, contract, contractLoading, id]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));

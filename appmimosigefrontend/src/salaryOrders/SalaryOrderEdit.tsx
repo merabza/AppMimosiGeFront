@@ -144,20 +144,21 @@ const SalaryOrderEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     //ფორმა ერთხელ ივსება თითო ბრძანებაზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = orderId === undefined ? `new/${newOrderType}` : `edit/${orderId}`;
-    useEffect(() => {
-        if (formKey === currentKey) return;
+    if (formKey !== currentKey) {
         if (orderId === undefined) {
-            if (newOrderType === null) return;
-            setForm(newSalaryOrderForm(newOrderType));
-            setFormKey(currentKey);
-            setAdjusted(false);
+            if (newOrderType !== null) {
+                setForm(newSalaryOrderForm(newOrderType));
+                setFormKey(currentKey);
+                setAdjusted(false);
+            }
         } else if (order && order.id === orderId && !orderLoading) {
             setForm(salaryOrderToForm(order));
             setFormKey(currentKey);
             setAdjusted(false);
         }
-    }, [currentKey, formKey, newOrderType, order, orderId, orderLoading]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));

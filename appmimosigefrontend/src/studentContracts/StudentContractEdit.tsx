@@ -84,9 +84,9 @@ const StudentContractEdit: FC = () => {
     });
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = scId === undefined ? "new" : `edit/${scId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (scId === undefined) {
             setForm(
                 newContractForm(
@@ -100,7 +100,7 @@ const StudentContractEdit: FC = () => {
             setForm(contractToForm(contract));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, lookups, defaultAcademicYearId, contract, contractLoading, scId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
@@ -108,6 +108,7 @@ const StudentContractEdit: FC = () => {
 
     useEffect(() => {
         if (!nextNumber) return;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- მოსული ნომერი უკვე შევსებულ ფორმას ავსებს
         setForm((f) => (f ? { ...f, contractNumber: nextNumber.contractNumber ?? "" } : f));
     }, [nextNumber]);
 

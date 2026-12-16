@@ -63,9 +63,9 @@ const PaymentEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = paymentId === undefined ? "new" : `edit/${paymentId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (paymentId === undefined) {
             setForm(
                 newPaymentForm(
@@ -78,7 +78,7 @@ const PaymentEdit: FC = () => {
             setForm(paymentToForm(payment));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, lookups, defaultAcademicYearId, payment, paymentLoading, paymentId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));

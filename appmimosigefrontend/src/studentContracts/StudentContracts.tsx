@@ -99,10 +99,9 @@ const StudentContracts: FC = () => {
         sortByFields: [],
     });
 
-    useEffect(() => {
-        if (lookups && academicYearId === null)
-            setAcademicYearId(defaultAcademicYearId?.toString() ?? "");
-    }, [lookups, defaultAcademicYearId, academicYearId]);
+    //წელი lookups-ის მოსვლისას ივსება: რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
+    if (lookups && academicYearId === null)
+        setAcademicYearId(defaultAcademicYearId?.toString() ?? "");
 
     const load = useCallback(
         (state: IGridState) => {

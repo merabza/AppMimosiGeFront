@@ -1000,6 +1000,8 @@ describe("GroupOrderEdit", () => {
             serve({ orders: [initialOrder], change: conflict(noLongerFits) });
             renderEditor("/editor/30", "withRight", right);
             await findForm();
+            // the save button waits for the order's lookups, as the user does
+            await waitFor(() => expect(saveButton()).toBeEnabled());
 
             fireEvent.click(saveButton());
 

@@ -161,13 +161,12 @@ const Groups: FC = () => {
         sortByFields: [],
     });
 
-    useEffect(() => {
-        if (lookups && filter.academicYearId === null)
-            setFilter((f) => ({
-                ...f,
-                academicYearId: defaultAcademicYearId?.toString() ?? "",
-            }));
-    }, [lookups, defaultAcademicYearId, filter.academicYearId]);
+    //ფილტრის წელი lookups-ის მოსვლისას ივსება: რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
+    if (lookups && filter.academicYearId === null)
+        setFilter((f) => ({
+            ...f,
+            academicYearId: defaultAcademicYearId?.toString() ?? "",
+        }));
 
     const load = useCallback(
         (state: IGridState) => {

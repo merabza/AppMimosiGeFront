@@ -122,9 +122,9 @@ const GroupEdit: FC = () => {
     )?.canHaveOrders;
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = grpId === undefined ? "new" : `edit/${grpId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (grpId === undefined) {
             setForm(newGroupForm(defaultAcademicYearId));
             setFormKey(currentKey);
@@ -136,7 +136,7 @@ const GroupEdit: FC = () => {
             setFormKey(currentKey);
             setActiveTab("teachers");
         }
-    }, [currentKey, formKey, lookups, defaultAcademicYearId, group, groupLoading, grpId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
@@ -147,6 +147,7 @@ const GroupEdit: FC = () => {
         if (!invalidControl) return;
         invalidControl.focus();
         invalidControl.reportValidity();
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- ველის ფოკუსი DOM-ის მოქმედებაა, state მის შემდეგ სუფთავდება
         setInvalidControl(null);
     }, [invalidControl]);
 

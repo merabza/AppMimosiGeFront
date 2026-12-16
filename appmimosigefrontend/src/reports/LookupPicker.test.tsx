@@ -48,11 +48,11 @@ describe("LookupPicker", () => {
 
         fireEvent.focus(input());
 
-        expect(screen.getByText("Alpha Ann / T5").closest(".list-group")).toHaveStyle({
-            zIndex: "10",
-            maxHeight: "20rem",
-            overflowY: "auto",
-        });
+        // the inline style: jsdom 31's getComputedStyle (toHaveStyle) turns rem into px
+        const list = screen.getByText("Alpha Ann / T5").closest(".list-group") as HTMLElement;
+        expect(list.style.zIndex).toBe("10");
+        expect(list.style.maxHeight).toBe("20rem");
+        expect(list.style.overflowY).toBe("auto");
     });
 
     // the item is chosen on mouse down, before the field loses the focus

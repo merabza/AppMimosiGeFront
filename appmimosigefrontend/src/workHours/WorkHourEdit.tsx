@@ -52,9 +52,9 @@ const WorkHourEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
     //ფორმა ერთხელ ივსება თითო ჩანაწერზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = whId === undefined ? "new" : `edit/${whId}`;
-    useEffect(() => {
-        if (formKey === currentKey || !lookups) return;
+    if (formKey !== currentKey && lookups) {
         if (whId === undefined) {
             setForm(newWorkHourForm(nowDateTimeInputValue()));
             setFormKey(currentKey);
@@ -62,7 +62,7 @@ const WorkHourEdit: FC = () => {
             setForm(workHourToForm(workHour));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, lookups, workHour, workHourLoading, whId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));

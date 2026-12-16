@@ -58,9 +58,9 @@ const SalaryEdit: FC = () => {
     const [countResult, setCountResult] = useState<ISalaryCountResult | null>(null);
 
     //ფორმა ერთხელ ივსება თითო უწყისზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
+    //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
     const currentKey = shId === undefined ? "new" : `edit/${shId}`;
-    useEffect(() => {
-        if (formKey === currentKey) return;
+    if (formKey !== currentKey) {
         if (shId === undefined) {
             setForm(newSalaryHeaderForm());
             setFormKey(currentKey);
@@ -68,10 +68,11 @@ const SalaryEdit: FC = () => {
             setForm(salaryHeaderToForm(header));
             setFormKey(currentKey);
         }
-    }, [currentKey, formKey, header, headerLoading, shId]);
+    }
 
     useEffect(() => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- სხვა უწყისზე გადასვლა: შეტყობინება dispatch-ით სუფთავდება, დათვლის შედეგიც მასთან ერთად
         setCountResult(null);
     }, [dispatch, currentKey]);
 
