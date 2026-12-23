@@ -294,6 +294,8 @@ describe("SalaryOrderEdit", () => {
 
             await waitFor(() => expect(location()).toBe("/salaryOrders"));
             expect(changes(calls)).toEqual([["DELETE", "/salaryorders/12", undefined]]);
+            //წაშლილი ბრძანება თავიდან აღარ იტვირთება: 404 სიის ადგილას ჩატვირთვის შეცდომას აჩვენებდა
+            expect(calls.filter((c) => c.method === "GET" && c.url.endsWith("/salaryorders/12"))).toHaveLength(1);
         });
 
         it("keeps a refused deletion on the page with its error", async () => {

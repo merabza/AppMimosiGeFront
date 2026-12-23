@@ -102,6 +102,10 @@ import SalaryEdit from "./salary/SalaryEdit";
 import SalaryOrders from "./salaryOrders/SalaryOrders";
 import SalaryOrderEdit from "./salaryOrders/SalaryOrderEdit";
 import SalaryOrderPrint from "./salaryOrders/SalaryOrderPrint";
+import WeekDaysOrders from "./weekDaysOrders/WeekDaysOrders";
+import WeekDaysOrderEdit from "./weekDaysOrders/WeekDaysOrderEdit";
+import WeekDaysOrderPrint from "./weekDaysOrders/WeekDaysOrderPrint";
+import Holidays from "./holidays/Holidays";
 import NewAcademicYear from "./academicYear/NewAcademicYear";
 import Reports from "./reports/Reports";
 
@@ -298,6 +302,19 @@ const App: FC = () => {
                                 path="salaryOrderPrint/:orderId"
                                 element={<SalaryOrderPrint />}
                             />
+                            <Route path="weekDaysOrders" element={<WeekDaysOrders />} />
+                            <Route
+                                path="weekDaysOrderEdit/:orderId"
+                                element={<WeekDaysOrderEdit />}
+                            />
+                            <Route path="weekDaysOrderEdit" element={<WeekDaysOrderEdit />} />
+                            <Route
+                                path="weekDaysOrderPrint/:orderId"
+                                element={<WeekDaysOrderPrint />}
+                            />
+                            {/* mdList/:tableName-ზე ზუსტი მისამართი: ცხრილს აღდგომის დღეების ღილაკი აქვს */}
+                            <Route path="mdList/Holidays/:recName" element={<Holidays />} />
+                            <Route path="mdList/Holidays" element={<Holidays />} />
                             <Route path="newAcademicYear" element={<NewAcademicYear />} />
                             <Route path="reports" element={<Reports />} />
 

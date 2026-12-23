@@ -41,11 +41,11 @@ async function reportMutationError(
 }
 
 //ხელფასის ბრძანებები (D223–D230). ყოველი ცვლილების შემდეგ სია, ცნობარები (დანიშვნების სია მოხსნისთვის) და
-//ბრძანება თავიდან იტვირთება
+//ბრძანება თავიდან იტვირთება. წაშლა ბრძანებას არ ტვირთავს: ღია გვერდის წაშლილი ბრძანება 404-ს დააბრუნებდა
 export const salaryOrdersApi = createApi({
     reducerPath: "salaryOrdersApi",
     baseQuery: jwtBaseQuery,
-    tagTypes: ["SalaryOrders"],
+    tagTypes: ["SalaryOrders", "SalaryOrder"],
     endpoints: (builder) => ({
         getSalaryOrders: builder.query<ISalaryOrderRow[], void>({
             query: () => ({ url: baseUrl }),
@@ -61,7 +61,7 @@ export const salaryOrdersApi = createApi({
         }),
         getSalaryOrder: builder.query<ISalaryOrder, number>({
             query: (orderId) => ({ url: `${baseUrl}/${orderId}` }),
-            providesTags: ["SalaryOrders"],
+            providesTags: ["SalaryOrder"],
             //დახურული ბრძანება ქეშში არ რჩება: ხელახლა გახსნისას ფორმა ქეშის ძველი მონაცემით არ უნდა შეივსოს
             keepUnusedDataFor: 0,
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
@@ -75,13 +75,13 @@ export const salaryOrdersApi = createApi({
         }),
         createSalaryOrder: builder.mutation<number, ISalaryOrderRequest>({
             query: (request) => ({ url: baseUrl, method: "POST", body: request }),
-            invalidatesTags: ["SalaryOrders"],
+            invalidatesTags: ["SalaryOrders", "SalaryOrder"],
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportMutationError(dispatch, queryFulfilled),
         }),
         updateSalaryOrder: builder.mutation<void, { orderId: number; request: ISalaryOrderRequest }>({
             query: ({ orderId, request }) => ({ url: `${baseUrl}/${orderId}`, method: "PUT", body: request }),
-            invalidatesTags: ["SalaryOrders"],
+            invalidatesTags: ["SalaryOrders", "SalaryOrder"],
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportMutationError(dispatch, queryFulfilled),
         }),

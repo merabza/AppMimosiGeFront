@@ -92,6 +92,7 @@ describe("pageTitle", () => {
         "workHourEdit",
         "salaryEdit",
         "salaryOrderEdit",
+        "weekDaysOrderEdit",
     ])("finds the list of %s", (editor) => {
         const listKey = {
             studentContractEdit: "studentContracts",
@@ -103,6 +104,7 @@ describe("pageTitle", () => {
             workHourEdit: "workHours",
             salaryEdit: "salary",
             salaryOrderEdit: "salaryOrders",
+            weekDaysOrderEdit: "weekDaysOrders",
         }[editor]!;
         expect(pageTitle("მიმოსი", [item(1, "სია", listKey)], `/${editor}/3`)).toBe("სია: რედაქტირება - მიმოსი");
     });

@@ -37,6 +37,8 @@ import { crmCallsApi } from "./api/crmCallsApi";
 import { workHoursApi } from "./api/workHoursApi";
 import { salaryApi } from "./api/salaryApi";
 import { salaryOrdersApi } from "./api/salaryOrdersApi";
+import { weekDaysOrdersApi } from "./api/weekDaysOrdersApi";
+import { holidaysApi } from "./api/holidaysApi";
 import { reportsApi } from "./api/reportsApi";
 import { academicYearApi } from "./api/academicYearApi";
 
@@ -63,6 +65,8 @@ export const store = configureStore({
         [workHoursApi.reducerPath]: workHoursApi.reducer,
         [salaryApi.reducerPath]: salaryApi.reducer,
         [salaryOrdersApi.reducerPath]: salaryOrdersApi.reducer,
+        [weekDaysOrdersApi.reducerPath]: weekDaysOrdersApi.reducer,
+        [holidaysApi.reducerPath]: holidaysApi.reducer,
         [reportsApi.reducerPath]: reportsApi.reducer,
         [academicYearApi.reducerPath]: academicYearApi.reducer,
 
@@ -102,6 +106,8 @@ export const store = configureStore({
             workHoursApi.middleware,
             salaryApi.middleware,
             salaryOrdersApi.middleware,
+            weekDaysOrdersApi.middleware,
+            holidaysApi.middleware,
             reportsApi.middleware,
             academicYearApi.middleware,
         ]),
