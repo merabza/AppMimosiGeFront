@@ -40,7 +40,7 @@ describe("salaryOrderPrintText", () => {
         );
     });
 
-    it("lists the employee, the salary type and the amounts in lari", () => {
+    it("lists the employee, the salary type, the amounts in lari and the working days", () => {
         expect(salaryOrderPrintFields(salaryOrderPrintData())).toEqual([
             ["თანამშრომელი", "Ann Alpha (კონტრაქტი № T3.01)"],
             ["ხელფასის სახე", "დირექტორის ხელფასი"],
@@ -49,6 +49,7 @@ describe("salaryOrderPrintText", () => {
             ["საპენსიო 2%", "25.00 ლარი"],
             ["საშემოსავლო", "245.00 ლარი"],
             ["ხელზე ასაღები", "980.00 ლარი"],
+            ["სამუშაო დღეები", "ორშაბათი, ოთხშაბათი, შაბათი"],
         ]);
     });
 

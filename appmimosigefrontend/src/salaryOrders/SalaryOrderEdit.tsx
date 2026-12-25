@@ -40,6 +40,7 @@ import {
     useHasSalaryOrdersRight,
 } from "./salaryOrdersMenu";
 import { SalaryOrderType } from "./salaryOrderType";
+import { toggleWeekDay, weekDays } from "./weekDays";
 
 const amountFields: { field: SalaryAmountField; label: string }[] = [
     { field: "grossAmount", label: "დარიცხული" },
@@ -89,6 +90,37 @@ const SalaryOrderAmounts: FC<AmountsProps> = ({ form, pensionScheme, adjusted, o
             </Form.Text>
         )}
     </>
+);
+
+type WorkingWeekDaysProps = {
+    weekDayIds: number[];
+    onChange: (weekDayIds: number[]) => void;
+};
+
+//თანამშრომლის სამუშაო კვირის დღეები (AppMimosiGe#16): ერთი მაინც სავალდებულოა
+const WorkingWeekDays: FC<WorkingWeekDaysProps> = ({ weekDayIds, onChange }) => (
+    <Form.Group className="mb-2" role="group" aria-labelledby="workingWeekDays">
+        <Form.Label id="workingWeekDays" as="div">
+            სამუშაო დღეები
+        </Form.Label>
+        {weekDays.map(({ id, name }) => (
+            <Form.Check
+                key={id}
+                inline
+                id={`workingWeekDay${id}`}
+                label={name}
+                checked={weekDayIds.includes(id)}
+                onChange={(e) => onChange(toggleWeekDay(weekDayIds, id, e.target.checked))}
+            />
+        ))}
+        <div>
+            {weekDayIds.length === 0 ? (
+                <Form.Text className="text-danger">ერთი სამუშაო დღე მაინც მონიშნეთ</Form.Text>
+            ) : (
+                <Form.Text>არასრული თვის ხელფასი ამ დღეების მიხედვით ითვლება</Form.Text>
+            )}
+        </div>
+    </Form.Group>
 );
 
 type RemovalProps = {
@@ -330,6 +362,10 @@ const SalaryOrderEdit: FC = () => {
                                 adjusted={adjusted}
                                 onChange={(field, value) => setField(field, value)}
                                 onBlur={(field, value) => recalculate(field, value, pensionScheme)}
+                            />
+                            <WorkingWeekDays
+                                weekDayIds={form.workingWeekDayIds}
+                                onChange={(weekDayIds) => setField("workingWeekDayIds", weekDayIds)}
                             />
                         </>
                     ) : (

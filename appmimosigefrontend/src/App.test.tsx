@@ -41,9 +41,6 @@ vi.mock("./salary/SalaryEdit", async () => (await import("./testUtils/pageStub")
 vi.mock("./salaryOrders/SalaryOrders", async () => (await import("./testUtils/pageStub")).pageStub("SalaryOrders"));
 vi.mock("./salaryOrders/SalaryOrderEdit", async () => (await import("./testUtils/pageStub")).pageStub("SalaryOrderEdit"));
 vi.mock("./salaryOrders/SalaryOrderPrint", async () => (await import("./testUtils/pageStub")).pageStub("SalaryOrderPrint"));
-vi.mock("./weekDaysOrders/WeekDaysOrders", async () => (await import("./testUtils/pageStub")).pageStub("WeekDaysOrders"));
-vi.mock("./weekDaysOrders/WeekDaysOrderEdit", async () => (await import("./testUtils/pageStub")).pageStub("WeekDaysOrderEdit"));
-vi.mock("./weekDaysOrders/WeekDaysOrderPrint", async () => (await import("./testUtils/pageStub")).pageStub("WeekDaysOrderPrint"));
 vi.mock("./holidays/Holidays", async () => (await import("./testUtils/pageStub")).pageStub("Holidays"));
 vi.mock("./academicYear/NewAcademicYear", async () => (await import("./testUtils/pageStub")).pageStub("NewAcademicYear"));
 vi.mock("./reports/Reports", async () => (await import("./testUtils/pageStub")).pageStub("Reports"));
@@ -115,10 +112,6 @@ describe("App routes", () => {
         ["/salaryOrderEdit/7", "SalaryOrderEdit", { orderId: "7" }],
         ["/salaryOrderEdit", "SalaryOrderEdit", {}],
         ["/salaryOrderPrint/7", "SalaryOrderPrint", { orderId: "7" }],
-        ["/weekDaysOrders", "WeekDaysOrders", {}],
-        ["/weekDaysOrderEdit/7", "WeekDaysOrderEdit", { orderId: "7" }],
-        ["/weekDaysOrderEdit", "WeekDaysOrderEdit", {}],
-        ["/weekDaysOrderPrint/7", "WeekDaysOrderPrint", { orderId: "7" }],
         ["/mdList/Holidays/5", "Holidays", { recName: "5" }],
         ["/mdList/Holidays", "Holidays", {}],
         ["/newAcademicYear", "NewAcademicYear", {}],

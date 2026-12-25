@@ -21,7 +21,6 @@ import { crmCallsApi } from "./api/crmCallsApi";
 import { workHoursApi } from "./api/workHoursApi";
 import { salaryApi } from "./api/salaryApi";
 import { salaryOrdersApi } from "./api/salaryOrdersApi";
-import { weekDaysOrdersApi } from "./api/weekDaysOrdersApi";
 import { holidaysApi } from "./api/holidaysApi";
 import { reportsApi } from "./api/reportsApi";
 import { academicYearApi } from "./api/academicYearApi";
@@ -54,7 +53,6 @@ const apis = [
     workHoursApi,
     salaryApi,
     salaryOrdersApi,
-    weekDaysOrdersApi,
     holidaysApi,
     reportsApi,
     academicYearApi,

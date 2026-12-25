@@ -18,7 +18,7 @@ import {
 const assignmentForm = () => salaryOrderToForm(salaryOrderData());
 
 describe("salaryOrderForm", () => {
-    it("starts a new order empty with its type", () => {
+    it("starts a new order empty with its type and Monday to Friday marked", () => {
         expect(newSalaryOrderForm(2)).toEqual({
             orderType: 2,
             orderDate: "",
@@ -30,6 +30,7 @@ describe("salaryOrderForm", () => {
             pension2: "",
             incomeTax: "",
             netAmount: "",
+            workingWeekDayIds: [1, 2, 3, 4, 5],
         });
     });
 
@@ -45,7 +46,15 @@ describe("salaryOrderForm", () => {
             pension2: "25.00",
             incomeTax: "245.00",
             netAmount: "980.00",
+            workingWeekDayIds: [1, 3, 6],
         });
+    });
+
+    //სერვერი ასეთ დანიშვნას ორშაბათი–პარასკევით ითვლის
+    it("marks Monday to Friday for an assignment issued before the working days", () => {
+        const form = salaryOrderToForm(salaryOrderData({ workingWeekDayIds: [] }));
+
+        expect(form.workingWeekDayIds).toEqual([1, 2, 3, 4, 5]);
     });
 
     it("fills the form from a removal without amounts", () => {
@@ -87,13 +96,14 @@ describe("salaryOrderForm", () => {
         });
     });
 
-    it("sends the employee, salary type and gross of an assignment", () => {
+    it("sends the employee, salary type, gross and working days of an assignment", () => {
         expect(salaryOrderFormToRequest(assignmentForm())).toEqual({
             orderType: 1,
             orderDate: "2026-12-01",
             teacherContractId: 1,
             salaryPartTypeId: 8,
             grossAmount: 1250,
+            workingWeekDayIds: [1, 3, 6],
             assignmentOrderId: null,
         });
     });
@@ -107,6 +117,7 @@ describe("salaryOrderForm", () => {
             teacherContractId: null,
             salaryPartTypeId: null,
             grossAmount: null,
+            workingWeekDayIds: null,
             assignmentOrderId: 12,
         });
     });
@@ -118,6 +129,7 @@ describe("salaryOrderForm", () => {
         expect(isSalaryOrderFormComplete({ ...assignmentForm(), salaryPartTypeId: "" })).toBe(false);
         expect(isSalaryOrderFormComplete({ ...assignmentForm(), grossAmount: "0" })).toBe(false);
         expect(isSalaryOrderFormComplete({ ...assignmentForm(), grossAmount: "" })).toBe(false);
+        expect(isSalaryOrderFormComplete({ ...assignmentForm(), workingWeekDayIds: [] })).toBe(false);
         const removal = { ...newSalaryOrderForm(2), orderDate: "2027-01-01" };
         expect(isSalaryOrderFormComplete(removal)).toBe(false);
         expect(isSalaryOrderFormComplete({ ...removal, assignmentOrderId: "12" })).toBe(true);

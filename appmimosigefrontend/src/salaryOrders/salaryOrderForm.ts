@@ -10,6 +10,7 @@ import type {
 import { formatDate, toDateInputValue } from "../studentContracts/dateFormat";
 import { netBaseOfGross, type ISalaryOrderAmounts } from "./salaryOrderAmounts";
 import { SalaryOrderType } from "./salaryOrderType";
+import { defaultWorkingWeekDayIds } from "./weekDays";
 
 //ბრძანების ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში; თარიღი "YYYY-MM-DD". netBase „თანხაა“ (0.8 ×
 //დარიცხული), მხოლოდ ფორმაში
@@ -24,6 +25,7 @@ export interface ISalaryOrderForm {
     pension2: string;
     incomeTax: string;
     netAmount: string;
+    workingWeekDayIds: number[];
 }
 
 export type SalaryOrderAmountsForm = Pick<
@@ -43,6 +45,7 @@ export function newSalaryOrderForm(orderType: number): ISalaryOrderForm {
         pension2: "",
         incomeTax: "",
         netAmount: "",
+        workingWeekDayIds: defaultWorkingWeekDayIds,
     };
 }
 
@@ -72,11 +75,12 @@ export function salaryOrderToForm(order: ISalaryOrder): ISalaryOrderForm {
         pension2: amountText(order.pension2),
         incomeTax: amountText(order.incomeTax),
         netAmount: amountText(order.netAmount),
+        workingWeekDayIds: order.workingWeekDayIds.length > 0 ? order.workingWeekDayIds : defaultWorkingWeekDayIds,
     };
 }
 
-//დანიშვნა თანამშრომელს, ხელფასის სახეს და დარიცხულს აგზავნის (დანარჩენ თანხებს სერვერი თავად ითვლის), მოხსნა
-//მხოლოდ დანიშვნას
+//დანიშვნა თანამშრომელს, ხელფასის სახეს, დარიცხულს (დანარჩენ თანხებს სერვერი თავად ითვლის) და სამუშაო კვირის დღეებს
+//აგზავნის, მოხსნა მხოლოდ დანიშვნას
 export function salaryOrderFormToRequest(form: ISalaryOrderForm): ISalaryOrderRequest {
     const assignment = form.orderType === SalaryOrderType.Assignment;
     return {
@@ -85,15 +89,21 @@ export function salaryOrderFormToRequest(form: ISalaryOrderForm): ISalaryOrderRe
         teacherContractId: assignment ? Number(form.teacherContractId) : null,
         salaryPartTypeId: assignment ? Number(form.salaryPartTypeId) : null,
         grossAmount: assignment ? Number(form.grossAmount) : null,
+        workingWeekDayIds: assignment ? form.workingWeekDayIds : null,
         assignmentOrderId: assignment ? null : Number(form.assignmentOrderId),
     };
 }
 
-//შესანახად სავალდებულო ველები შევსებულია, დანიშვნის დარიცხული კი დადებითია
+//შესანახად სავალდებულო ველები შევსებულია, დანიშვნის დარიცხული დადებითია და ერთი სამუშაო დღე მაინც მონიშნულია
 export function isSalaryOrderFormComplete(form: ISalaryOrderForm): boolean {
     if (form.orderDate === "") return false;
     if (form.orderType === SalaryOrderType.Removal) return form.assignmentOrderId !== "";
-    return form.teacherContractId !== "" && form.salaryPartTypeId !== "" && Number(form.grossAmount) > 0;
+    return (
+        form.teacherContractId !== "" &&
+        form.salaryPartTypeId !== "" &&
+        Number(form.grossAmount) > 0 &&
+        form.workingWeekDayIds.length > 0
+    );
 }
 
 //ბრძანებით ხელფასი ინდ. მეწარმის გარდა ყველას ენიშნება (სერვერი მას უარყოფს)

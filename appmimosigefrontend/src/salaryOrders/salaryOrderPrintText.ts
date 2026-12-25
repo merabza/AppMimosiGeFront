@@ -4,6 +4,7 @@ import { georgianDateFrom } from "../groupOrders/groupOrderPrintText";
 import type { ISalaryOrderPrint } from "../redux/types/salaryOrdersTypes";
 import { netBaseOfGross } from "./salaryOrderAmounts";
 import { SalaryOrderType } from "./salaryOrderType";
+import { weekDayNames } from "./weekDays";
 
 export function salaryOrderPrintTitle(orderType: number): string {
     return orderType === SalaryOrderType.Removal ? "ხელფასის მოხსნის შესახებ" : "ხელფასის დანიშვნის შესახებ";
@@ -23,9 +24,9 @@ function lari(value: number): string {
 }
 
 //ველები: თანამშრომელი, ხელფასის სახე და თანხები (მოხსნისას მოსახსნელი დანიშვნისა). „თანხა“, როგორც რედაქტორში,
-//დარიცხულის ოთხი მეხუთედია
+//დარიცხულის ოთხი მეხუთედია. სამუშაო დღეები მოხსნას და დღეების შემოღებამდე გამოცემულ დანიშვნას არ აქვს
 export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, string][] {
-    return [
+    const fields: [string, string][] = [
         ["თანამშრომელი", `${print.employeeName} (კონტრაქტი № ${print.contractNumber})`],
         ["ხელფასის სახე", print.salaryPartTypeName],
         ["დარიცხული", lari(print.grossAmount)],
@@ -34,6 +35,8 @@ export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, strin
         ["საშემოსავლო", lari(print.incomeTax)],
         ["ხელზე ასაღები", lari(print.netAmount)],
     ];
+    if (print.workingWeekDayIds.length > 0) fields.push(["სამუშაო დღეები", weekDayNames(print.workingWeekDayIds)]);
+    return fields;
 }
 
 export function salaryOrderSignatureLine(print: ISalaryOrderPrint): string {

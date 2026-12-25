@@ -45,6 +45,7 @@ describe("SalaryOrderPrintSheet", () => {
             "საპენსიო 2%:25.00 ლარი",
             "საშემოსავლო:245.00 ლარი",
             "ხელზე ასაღები:980.00 ლარი",
+            "სამუშაო დღეები:ორშაბათი, ოთხშაბათი, შაბათი",
         ]);
         expect(within(sheet).getByText("დირექტორი ____________ Omega Ola")).toBeInTheDocument();
     });
@@ -60,6 +61,13 @@ describe("SalaryOrderPrintSheet", () => {
         expect(
             screen.getByText("2027 წლის 1 იანვრიდან მოეხსნას ბრძანებით № 26.7 დანიშნული ყოველთვიური ხელფასი:")
         ).toBeInTheDocument();
+    });
+
+    it("leaves out the working days an order does not have", () => {
+        render(<SalaryOrderPrintSheet print={salaryOrderPrintData({ workingWeekDayIds: [] })} />);
+
+        expect(screen.getAllByRole("row")).toHaveLength(7);
+        expect(screen.queryByText("სამუშაო დღეები:")).not.toBeInTheDocument();
     });
 
     it("leaves out an empty organization", () => {

@@ -26,7 +26,8 @@ export interface ISalaryOrderRow {
     isLocked: boolean;
 }
 
-//removalOrderId: დანიშვნის მოხსნა, თუ აქვს (ასეთი დანიშვნა აღარ იცვლება)
+//removalOrderId: დანიშვნის მოხსნა, თუ აქვს (ასეთი დანიშვნა აღარ იცვლება); workingWeekDayIds: დანიშვნის სამუშაო კვირის
+//დღეები (1 = ორშაბათი … 7 = კვირა), ცარიელია მოხსნაში და დღეების შემოღებამდე გამოცემულ დანიშვნაში
 export interface ISalaryOrder {
     id: number;
     orderType: number;
@@ -40,6 +41,7 @@ export interface ISalaryOrder {
     pension2: number | null;
     incomeTax: number | null;
     netAmount: number | null;
+    workingWeekDayIds: number[];
     removalOrderId: number | null;
     isLocked: boolean;
 }
@@ -90,17 +92,20 @@ export interface ISalaryOrderPrint {
     pension2: number;
     incomeTax: number;
     netAmount: number;
+    workingWeekDayIds: number[];
     assignmentNumber: string | null;
     assignmentIssueDate: string | null;
     assignmentOrderDate: string | null;
 }
 
-//თარიღი "YYYY-MM-DD"; დანიშვნას თანამშრომელი, ხელფასის სახე და დარიცხული სჭირდება, მოხსნას დანიშვნა
+//თარიღი "YYYY-MM-DD"; დანიშვნას თანამშრომელი, ხელფასის სახე, დარიცხული და სამუშაო კვირის დღეები სჭირდება, მოხსნას
+//დანიშვნა
 export interface ISalaryOrderRequest {
     orderType: number;
     orderDate: string;
     teacherContractId: number | null;
     salaryPartTypeId: number | null;
     grossAmount: number | null;
+    workingWeekDayIds: number[] | null;
     assignmentOrderId: number | null;
 }

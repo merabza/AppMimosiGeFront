@@ -20,7 +20,6 @@ const editorRoutes: Record<string, { listKey: string; withTable?: boolean }> = {
     workhouredit: { listKey: "workHours" },
     salaryedit: { listKey: "salary" },
     salaryorderedit: { listKey: "salaryOrders" },
-    weekdaysorderedit: { listKey: "weekDaysOrders" },
     mditemedit: { listKey: "mdList", withTable: true },
 };
 

@@ -49,6 +49,11 @@ const optionValues = (label: string) =>
     Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value);
 const amounts = () =>
     ["დარიცხული", "თანხა", "საპენსიო 2%", "საშემოსავლო", "ხელზე ასაღები"].map((l) => field(l).value);
+const markedDays = () =>
+    within(screen.getByRole("group", { name: "სამუშაო დღეები" }))
+        .getAllByRole("checkbox")
+        .filter((box) => (box as HTMLInputElement).checked)
+        .map((box) => (box as HTMLInputElement).labels![0].textContent);
 const roundingNote = /შეყვანილი თანხა უწყისის დამრგვალებაზე გასწორდა/;
 
 //blur-ს მნიშვნელობა არ გადაეცემა: სხვაგვარად React ბოლოს onChange-საც უშვებს და გამოთვლილ თანხას აკრეფილით ცვლის
@@ -72,6 +77,18 @@ describe("SalaryOrderEdit", () => {
             expect(screen.queryByRole("button", { name: /წაშლა/ })).not.toBeInTheDocument();
             expect(screen.queryByRole("link", { name: /ბეჭდვის ფორმა/ })).not.toBeInTheDocument();
             expect(calls.map((c) => c.url.split("/api/v1")[1])).toEqual(["/salaryorders/formlookups"]);
+        });
+
+        it("opens the amounts once an employee is chosen", async () => {
+            serve();
+            renderEditor("/salaryOrderEdit?orderType=1");
+            await screen.findByText("ახალი ხელფასის დანიშვნის ბრძანება");
+
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
+
+            expect(field("დარიცხული")).toBeEnabled();
+            expect(screen.queryByText("ჯერ თანამშრომელი აირჩიეთ")).not.toBeInTheDocument();
+            expect(screen.queryByText(roundingNote)).not.toBeInTheDocument();
         });
 
         //D225: საპენსიოში ჩართულს 1000 ხელზე ვერ ექნება: 1000 / 0.98 → N 1022
@@ -175,10 +192,49 @@ describe("SalaryOrderEdit", () => {
                         teacherContractId: 1,
                         salaryPartTypeId: 8,
                         grossAmount: 1277.5,
+                        workingWeekDayIds: [1, 2, 3, 4, 5],
                         assignmentOrderId: null,
                     },
                 ],
             ]);
+        });
+
+        //AppMimosiGe#16: შაბათ-კვირის გარდა ყველა დღე მონიშნულია, ოპერატორს შეუძლია შეცვალოს
+        it("marks Monday to Friday and sends the days the operator leaves", async () => {
+            const calls = serve();
+            renderEditor("/salaryOrderEdit?orderType=1");
+            await screen.findByText("ახალი ხელფასის დანიშვნის ბრძანება");
+            expect(markedDays()).toEqual(["ორშაბათი", "სამშაბათი", "ოთხშაბათი", "ხუთშაბათი", "პარასკევი"]);
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
+            fireEvent.change(field("ხელფასის სახე"), { target: { value: "8" } });
+            fireEvent.change(field("ამოქმედების თარიღი"), { target: { value: "2026-12-01" } });
+            typeAmount("დარიცხული", "1250");
+
+            fireEvent.click(field("კვირა"));
+            fireEvent.click(field("ორშაბათი"));
+            fireEvent.click(button(/შექმნა/));
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0][2]).toMatchObject({ workingWeekDayIds: [2, 3, 4, 5, 7] });
+        });
+
+        it("cannot be created without a working day", async () => {
+            serve();
+            renderEditor("/salaryOrderEdit?orderType=1");
+            await screen.findByText("ახალი ხელფასის დანიშვნის ბრძანება");
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "1" } });
+            fireEvent.change(field("ხელფასის სახე"), { target: { value: "8" } });
+            fireEvent.change(field("ამოქმედების თარიღი"), { target: { value: "2026-12-01" } });
+            typeAmount("დარიცხული", "1250");
+            expect(button(/შექმნა/)).toBeEnabled();
+            expect(screen.getByText("არასრული თვის ხელფასი ამ დღეების მიხედვით ითვლება")).toBeInTheDocument();
+
+            for (const day of markedDays()) fireEvent.click(field(day!));
+
+            expect(button(/შექმნა/)).toBeDisabled();
+            expect(screen.getByText("ერთი სამუშაო დღე მაინც მონიშნეთ")).toBeInTheDocument();
+            fireEvent.click(field("შაბათი"));
+            expect(button(/შექმნა/)).toBeEnabled();
         });
 
         it("shows a server error and stays", async () => {
@@ -207,6 +263,7 @@ describe("SalaryOrderEdit", () => {
             expect(await screen.findByText("ახალი ხელფასის მოხსნის ბრძანება")).toBeInTheDocument();
 
             expect(optionValues("მოსახსნელი დანიშვნა")).toEqual(["", "12"]);
+            expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
             expect(screen.getByText("პირველი დღე ხელფასის გარეშე")).toBeInTheDocument();
             fireEvent.change(field("მოსახსნელი დანიშვნა"), { target: { value: "12" } });
             fireEvent.change(field("მოხსნის თარიღი"), { target: { value: "2027-01-01" } });
@@ -223,6 +280,7 @@ describe("SalaryOrderEdit", () => {
                         teacherContractId: null,
                         salaryPartTypeId: null,
                         grossAmount: null,
+                        workingWeekDayIds: null,
                         assignmentOrderId: 12,
                     },
                 ],
@@ -247,6 +305,7 @@ describe("SalaryOrderEdit", () => {
             expect(field("ხელფასის სახე").value).toBe("8");
             expect(field("ამოქმედების თარიღი")).toHaveValue("01.12.2026");
             expect(amounts()).toEqual(["1250.00", "1000.00", "25.00", "245.00", "980.00"]);
+            expect(markedDays()).toEqual(["ორშაბათი", "ოთხშაბათი", "შაბათი"]);
             const print = screen.getByRole("link", { name: /ბეჭდვის ფორმა/ });
             expect(print).toHaveAttribute("href", "/salaryOrderPrint/12");
             expect(print).toHaveAttribute("target", "_blank");
@@ -271,6 +330,7 @@ describe("SalaryOrderEdit", () => {
                             teacherContractId: 1,
                             salaryPartTypeId: 8,
                             grossAmount: 2500,
+                            workingWeekDayIds: [1, 3, 6],
                             assignmentOrderId: null,
                         },
                     ],
@@ -296,6 +356,20 @@ describe("SalaryOrderEdit", () => {
             expect(changes(calls)).toEqual([["DELETE", "/salaryorders/12", undefined]]);
             //წაშლილი ბრძანება თავიდან აღარ იტვირთება: 404 სიის ადგილას ჩატვირთვის შეცდომას აჩვენებდა
             expect(calls.filter((c) => c.method === "GET" && c.url.endsWith("/salaryorders/12"))).toHaveLength(1);
+        });
+
+        it("deletes nothing when the question is answered with no", async () => {
+            const calls = serve();
+            renderEditor("/salaryOrderEdit/12");
+            await screen.findByText("ხელფასის დანიშვნის ბრძანება № 26.12");
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+            fireEvent.click(button(/წაშლა/));
+            fireEvent.click(await screen.findByRole("button", { name: "არა" }));
+
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+            expect(changes(calls)).toEqual([]);
+            expect(location()).toBe("/salaryOrderEdit/12");
         });
 
         it("keeps a refused deletion on the page with its error", async () => {
@@ -324,6 +398,7 @@ describe("SalaryOrderEdit", () => {
             ).toBeInTheDocument();
             expect(field("დარიცხული").matches(":disabled")).toBe(true);
             expect(field("თანამშრომელი").matches(":disabled")).toBe(true);
+            expect(field("ორშაბათი").matches(":disabled")).toBe(true);
             expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
             expect(screen.queryByRole("button", { name: /წაშლა/ })).not.toBeInTheDocument();
             expect(screen.getByRole("link", { name: /ბეჭდვის ფორმა/ })).toBeInTheDocument();

@@ -149,7 +149,7 @@ export function salaryOrderRow(changes: Partial<ISalaryOrderRow> = {}): ISalaryO
     };
 }
 
-// assignment 12 of employee 1 (in the pension scheme): gross 1250, N = 1000
+// assignment 12 of employee 1 (in the pension scheme): gross 1250, N = 1000; works on Mondays, Wednesdays and Saturdays
 export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrder {
     return {
         id: 12,
@@ -164,6 +164,7 @@ export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrd
         pension2: 25,
         incomeTax: 245,
         netAmount: 980,
+        workingWeekDayIds: [1, 3, 6],
         removalOrderId: null,
         isLocked: false,
         ...changes,
@@ -187,6 +188,7 @@ export function salaryOrderPrintData(changes: Partial<ISalaryOrderPrint> = {}): 
         pension2: 25,
         incomeTax: 245,
         netAmount: 980,
+        workingWeekDayIds: [1, 3, 6],
         assignmentNumber: null,
         assignmentIssueDate: null,
         assignmentOrderDate: null,
