@@ -11,7 +11,9 @@ import appParametersReducer from "../appcarcass/redux/slices/appParametersSlice"
 import navMenuReducer, { setMenuLoading, setNavMenu } from "../appcarcass/redux/slices/navMenuSlice";
 import userReducer, { setUser } from "../appcarcass/redux/slices/userSlice";
 import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
+import { salaryDayOrdersApi } from "../redux/api/salaryDayOrdersApi";
 import { salaryOrdersApi } from "../redux/api/salaryOrdersApi";
+import type { ISalaryDayOrder, ISalaryDayOrderPrint } from "../redux/types/salaryDayOrdersTypes";
 import type {
     ISalaryOrder,
     ISalaryOrderFormLookups,
@@ -28,6 +30,7 @@ export function createSalaryOrdersStore(menu: MenuState = "withRight") {
     const store = configureStore({
         reducer: {
             [salaryOrdersApi.reducerPath]: salaryOrdersApi.reducer,
+            [salaryDayOrdersApi.reducerPath]: salaryDayOrdersApi.reducer,
             alertState: alertReducer,
             appParametersState: appParametersReducer,
             navMenuState: navMenuReducer,
@@ -37,7 +40,10 @@ export function createSalaryOrdersStore(menu: MenuState = "withRight") {
             appParametersState: { appName: "test", baseUrl: testBaseUrl },
         },
         middleware: (getDefaultMiddleware) =>
-            getDefaultMiddleware({ serializableCheck: false }).concat(salaryOrdersApi.middleware),
+            getDefaultMiddleware({ serializableCheck: false }).concat(
+                salaryOrdersApi.middleware,
+                salaryDayOrdersApi.middleware
+            ),
     });
     store.dispatch(setUser({ token: "token" } as unknown as IAppUser));
     if (menu === "withRight") store.dispatch(setNavMenu(mainMenu("salary", "salaryOrders")));
@@ -62,6 +68,7 @@ export function renderSalaryOrdersOnRoute(
                     <Route path={path} element={element} />
                     <Route path="/salaryOrders" element={<div>list page</div>} />
                     <Route path="/salaryOrderEdit/:orderId" element={<div>edit page</div>} />
+                    <Route path="/salaryDayOrderEdit/:orderId" element={<div>day edit page</div>} />
                 </Routes>
                 <LocationProbe />
                 <BackButton />
@@ -167,6 +174,39 @@ export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrd
         workingWeekDayIds: [1, 3, 6],
         removalOrderId: null,
         isLocked: false,
+        ...changes,
+    };
+}
+
+// order 7: the previous month's salary on the fifth, Saturday and Sunday officially off, Sunday off at the centre too
+export function salaryDayOrderData(changes: Partial<ISalaryDayOrder> = {}): ISalaryDayOrder {
+    return {
+        id: 7,
+        number: "26.7",
+        issueDate: "2026-11-20T00:00:00",
+        orderDate: "2026-12-01T00:00:00",
+        salaryDay: 5,
+        monthKind: 1,
+        officialNonWorkingWeekDayIds: [6, 7],
+        ownNonWorkingWeekDayIds: [7],
+        isLocked: false,
+        ...changes,
+    };
+}
+
+export function salaryDayOrderPrintData(changes: Partial<ISalaryDayOrderPrint> = {}): ISalaryDayOrderPrint {
+    return {
+        id: 7,
+        number: "26.7",
+        issueDate: "2026-11-20T00:00:00",
+        orderDate: "2026-12-01T00:00:00",
+        organizationName: "ორგანიზაცია",
+        signerTitle: "დირექტორი",
+        signerName: "Omega Ola",
+        salaryDay: 5,
+        monthKind: 1,
+        officialNonWorkingWeekDayIds: [6, 7],
+        ownNonWorkingWeekDayIds: [],
         ...changes,
     };
 }

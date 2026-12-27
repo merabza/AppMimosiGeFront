@@ -1,7 +1,8 @@
 //SalaryOrderEdit.test.tsx
 
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setAlertApiMutationError } from "../appcarcass/redux/slices/alertSlice";
 import type { ISalaryOrder } from "../redux/types/salaryOrdersTypes";
 import type { MenuState } from "../testUtils/studentContractsTestStore";
 import { mockFetch, type FetchCall, type FetchReply } from "../testUtils/testStore";
@@ -197,6 +198,8 @@ describe("SalaryOrderEdit", () => {
                     },
                 ],
             ]);
+            fireEvent.click(screen.getByRole("button", { name: "test back" }));
+            await waitFor(() => expect(location()).toBe("/salaryOrders"));
         });
 
         //AppMimosiGe#16: შაბათ-კვირის გარდა ყველა დღე მონიშნულია, ოპერატორს შეუძლია შეცვალოს
@@ -441,6 +444,91 @@ describe("SalaryOrderEdit", () => {
             expect(optionValues("მოსახსნელი დანიშვნა")).toEqual(["", "12", "7"]);
             expect(field("მოსახსნელი დანიშვნა").value).toBe("7");
             expect(field("მოხსნის თარიღი")).toHaveValue("15.12.2026");
+        });
+
+        it("keeps the browser from submitting the form", async () => {
+            serve();
+            renderEditor("/salaryOrderEdit/12");
+            await screen.findByText("ხელფასის დანიშვნის ბრძანება № 26.12");
+            const form = button(/შენახვა/).closest("form")!;
+            const submit = createEvent.submit(form);
+
+            fireEvent(form, submit);
+
+            expect(submit.defaultPrevented).toBe(true);
+        });
+
+        it("clears an old mutation error when it opens", async () => {
+            serve();
+            const store = createSalaryOrdersStore();
+            store.dispatch(setAlertApiMutationError([{ errorCode: "Old", errorMessage: "old error" }]));
+            renderSalaryOrdersOnRoute(<SalaryOrderEdit />, store, "/salaryOrderEdit/:orderId", "/salaryOrderEdit/12");
+
+            await screen.findByText("ხელფასის დანიშვნის ბრძანება № 26.12");
+
+            await waitFor(() => expect(store.getState().alertState.alert.ApiMutation ?? []).toEqual([]));
+        });
+
+        describe("while a change is running", () => {
+            const spinner = (element: HTMLElement) => element.querySelector(".spinner-border");
+
+            // the first change is refused when asked to; every other one never ends
+            async function openOrder(refuseFirst = false) {
+                let refuse = refuseFirst;
+                serve(salaryOrderData(), () => {
+                    if (!refuse) return new Promise<FetchReply>(() => undefined);
+                    refuse = false;
+                    return { status: 409, body: { title: "Taken", detail: "refused", status: 409 } };
+                });
+                renderEditor("/salaryOrderEdit/12");
+                await screen.findByText("ხელფასის დანიშვნის ბრძანება № 26.12");
+            }
+
+            it("shows the spinner only on the save button while saving", async () => {
+                await openOrder();
+                expect(button(/შენახვა/)).toBeEnabled();
+                expect(spinner(button(/შენახვა/))).toBeNull();
+
+                fireEvent.click(button(/შენახვა/));
+
+                await waitFor(() => expect(button(/შენახვა/)).toBeDisabled());
+                expect(spinner(button(/შენახვა/))).not.toBeNull();
+                expect(spinner(button(/წაშლა/))).toBeNull();
+            });
+
+            it("shows the spinner only on the delete button while deleting", async () => {
+                await openOrder();
+                expect(spinner(button(/წაშლა/))).toBeNull();
+
+                fireEvent.click(button(/წაშლა/));
+                fireEvent.click(await screen.findByRole("button", { name: "დიახ" }));
+                await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+                expect(button(/წაშლა/)).toBeDisabled();
+                expect(spinner(button(/წაშლა/))).not.toBeNull();
+                expect(spinner(button(/შენახვა/))).toBeNull();
+            });
+
+            it("clears the old error when saving again", async () => {
+                await openOrder(true);
+                fireEvent.click(button(/შენახვა/));
+                await screen.findByText("refused");
+
+                fireEvent.click(button(/შენახვა/));
+
+                await waitFor(() => expect(screen.queryByText("refused")).not.toBeInTheDocument());
+            });
+
+            it("clears the old error when deleting", async () => {
+                await openOrder(true);
+                fireEvent.click(button(/შენახვა/));
+                await screen.findByText("refused");
+
+                fireEvent.click(button(/წაშლა/));
+                fireEvent.click(await screen.findByRole("button", { name: "დიახ" }));
+
+                await waitFor(() => expect(screen.queryByText("refused")).not.toBeInTheDocument());
+            });
         });
 
         it("closes to the list", async () => {

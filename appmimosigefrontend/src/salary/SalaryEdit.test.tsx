@@ -12,15 +12,15 @@ import {
     createSalaryStore,
     mockFetchFiles,
     renderSalaryOnRoute,
+    salaryDatesData,
     salaryHeaderData,
     salaryLookups,
     salaryPart,
     type FileReply,
 } from "../testUtils/salaryTestStore";
-import type { ISalaryHeader } from "../redux/types/salaryTypes";
-import { newSalaryHeaderForm } from "./salaryForm";
+import type { ISalaryDates, ISalaryHeader } from "../redux/types/salaryTypes";
+import { previousMonthInputValue } from "./salaryForm";
 import SalaryEdit from "./SalaryEdit";
-import { formatDate } from "../studentContracts/dateFormat";
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -30,9 +30,17 @@ type ChangeReply = (call: FetchCall) => FetchReply | Promise<FetchReply>;
 
 const json = { "Content-Type": "application/json" };
 
+const datesReply = (dates: ISalaryDates): FileReply => ({ status: 200, text: JSON.stringify(dates), headers: json });
+const noDates: ISalaryDates = { chargeDate: null, transferDate: null, orderNumber: null };
+
 //GET-ები JSON-ით (ცნობარები, უწყისი, ფაილი), ცვლილებები change-ით
-function serve(header: ISalaryHeader = salaryHeaderData(), change: ChangeReply = () => ({ status: 200, body: 9 })) {
+function serve(
+    header: ISalaryHeader = salaryHeaderData(),
+    change: ChangeReply = () => ({ status: 200, body: 9 }),
+    dates: (month: string) => FileReply | Promise<FileReply> = () => datesReply(salaryDatesData)
+) {
     return mockFetchFiles(async (call) => {
+        if (call.url.includes("/dates?")) return dates(new URL(call.url).searchParams.get("month")!);
         if (call.url.includes("/transferfile")) return { status: 200, text: "DOCNUM" };
         if (call.method === "GET") {
             const body = call.url.endsWith("/formlookups") ? salaryLookups : header;
@@ -72,13 +80,18 @@ const tableRows = (index: number) =>
 
 describe("SalaryEdit", () => {
     describe("a new header", () => {
-        it("starts on the fifth of the current month and has no sections", async () => {
-            serve();
+        it("starts on the previous month with the dates of its order and has no sections", async () => {
+            const calls = serve();
             renderEditor("/salaryEdit");
 
             expect(await screen.findByText("ახალი უწყისი")).toBeInTheDocument();
-            expect(field("დარიცხვის თარიღი")).toHaveValue(formatDate(newSalaryHeaderForm().shChargeDate));
-            expect(field("გადარიცხვის თარიღი")).toHaveValue(formatDate(newSalaryHeaderForm().shTransferDate));
+            expect(field("ხელფასის თვე")).toHaveValue(previousMonthInputValue());
+            expect(await screen.findByText("თარიღები შეივსო ბრძანებით № 26.7")).toBeInTheDocument();
+            expect(calls.filter((c) => c.url.includes("/dates?")).map((c) => c.url.split("?")[1])).toEqual([
+                `month=${previousMonthInputValue()}-01`,
+            ]);
+            expect(field("დარიცხვის თარიღი")).toHaveValue("05.12.2026");
+            expect(field("გადარიცხვის თარიღი")).toHaveValue("04.12.2026");
             expect(screen.queryByRole("button", { name: /წაშლა/ })).not.toBeInTheDocument();
             expect(screen.queryByRole("button", { name: /გამოთვლა/ })).not.toBeInTheDocument();
             expect(screen.queryByText("სტრიქონები")).not.toBeInTheDocument();
@@ -87,15 +100,17 @@ describe("SalaryEdit", () => {
         it("creates the header and opens it in place of the new form", async () => {
             const calls = serve(salaryHeaderData(), () => ({ status: 200, body: 7 }));
             renderEditor("/salaryEdit");
-            await screen.findByText("ახალი უწყისი");
+            await screen.findByText(/თარიღები შეივსო/);
 
-            fireEvent.change(field("დარიცხვის თარიღი"), { target: { value: "2026-12-05" } });
-            fireEvent.change(field("გადარიცხვის თარიღი"), { target: { value: "2026-12-04" } });
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2026-11" } });
+            await screen.findByText(/თარიღები შეივსო/);
+            //ოპერატორი გადარიცხვის თარიღს ცვლის
+            fireEvent.change(field("გადარიცხვის თარიღი"), { target: { value: "2026-12-03" } });
             fireEvent.click(button(/შექმნა/));
 
             await waitFor(() => expect(location()).toBe("/salaryEdit/7"));
             expect(changes(calls)).toEqual([
-                ["POST", "/salary", { shChargeDate: "2026-12-05", shTransferDate: "2026-12-04" }],
+                ["POST", "/salary", { shSalaryMonth: "2026-11-01", shChargeDate: "2026-12-05", shTransferDate: "2026-12-03" }],
             ]);
             //ისტორიაში ახალი უწყისის ფორმა აღარ არის: "უკან" სიაზე ბრუნდება
             fireEvent.click(screen.getByRole("button", { name: "test back" }));
@@ -108,12 +123,99 @@ describe("SalaryEdit", () => {
                 body: { title: "ChargeDateIsRequired", detail: "no date", status: 400 },
             }));
             renderEditor("/salaryEdit");
-            await screen.findByText("ახალი უწყისი");
+            await screen.findByText(/თარიღები შეივსო/);
 
             fireEvent.click(button(/შექმნა/));
 
             expect(await screen.findByText(/no date|ChargeDateIsRequired/)).toBeInTheDocument();
             expect(location()).toBe("/salaryEdit");
+        });
+
+        it("asks for the dates by hand when no order is in force", async () => {
+            const calls = serve(salaryHeaderData(), undefined, () => datesReply(noDates));
+            renderEditor("/salaryEdit");
+
+            expect(await screen.findByText(/ბრძანება არ მოქმედებს: თარიღები ხელით შეიყვანეთ/)).toBeInTheDocument();
+            expect(field("დარიცხვის თარიღი")).toHaveValue("");
+            fireEvent.change(field("დარიცხვის თარიღი"), { target: { value: "2026-12-07" } });
+            fireEvent.change(field("გადარიცხვის თარიღი"), { target: { value: "2026-12-07" } });
+            fireEvent.click(button(/შექმნა/));
+
+            await waitFor(() =>
+                expect(changes(calls)).toEqual([
+                    [
+                        "POST",
+                        "/salary",
+                        {
+                            shSalaryMonth: `${previousMonthInputValue()}-01`,
+                            shChargeDate: "2026-12-07",
+                            shTransferDate: "2026-12-07",
+                        },
+                    ],
+                ])
+            );
+        });
+
+        it("keeps the form when the dates cannot be loaded", async () => {
+            serve(salaryHeaderData(), undefined, () => ({
+                status: 500,
+                text: JSON.stringify({ title: "Boom", detail: "no dates", status: 500 }),
+                headers: json,
+            }));
+            renderEditor("/salaryEdit");
+
+            expect(await screen.findByRole("alert")).toHaveClass("alert-danger");
+            expect(field("ხელფასის თვე")).toHaveValue(previousMonthInputValue());
+            await waitFor(() => expect(button(/შექმნა/)).toBeEnabled());
+        });
+
+        it("drops the old dates, notice and error while another month loads", async () => {
+            serve(
+                salaryHeaderData(),
+                () => ({ status: 409, body: { title: "SalaryMonthHasHeader", detail: "refused", status: 409 } }),
+                (month) =>
+                    month === "2025-03-01" ? new Promise<FileReply>(() => undefined) : datesReply(salaryDatesData)
+            );
+            renderEditor("/salaryEdit");
+            await screen.findByText(/თარიღები შეივსო/);
+            fireEvent.click(button(/შექმნა/));
+            await screen.findByText("refused");
+
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2025-03" } });
+
+            await waitFor(() => expect(screen.queryByText("refused")).not.toBeInTheDocument());
+            expect(screen.queryByText(/თარიღები შეივსო/)).not.toBeInTheDocument();
+            expect(field("დარიცხვის თარიღი")).toHaveValue("");
+            expect(field("გადარიცხვის თარიღი")).toHaveValue("");
+            expect(button(/შექმნა/)).toBeDisabled();
+        });
+
+        // the first month's late answer must not overwrite the dates of the month chosen after it
+        it("ignores the late dates of a month that is no longer chosen", async () => {
+            let answerFirst: (reply: FileReply) => void = () => undefined;
+            serve(salaryHeaderData(), undefined, (month) =>
+                month === "2025-03-01"
+                    ? datesReply(salaryDatesData)
+                    : new Promise<FileReply>((resolve) => (answerFirst = resolve))
+            );
+            renderEditor("/salaryEdit");
+            await screen.findByText("ახალი უწყისი");
+            expect(button(/შექმნა/)).toBeDisabled();
+
+            //თვე, რომელიც დღევანდელი დღის წინა თვე აღარ იქნება
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2025-03" } });
+            await screen.findByText("თარიღები შეივსო ბრძანებით № 26.7");
+            answerFirst(
+                datesReply({
+                    chargeDate: "2026-01-05T00:00:00",
+                    transferDate: "2026-01-05T00:00:00",
+                    orderNumber: "25.1",
+                })
+            );
+            await new Promise((resolve) => setTimeout(resolve, 50));
+
+            expect(field("დარიცხვის თარიღი")).toHaveValue("05.12.2026");
+            expect(screen.getByText("თარიღები შეივსო ბრძანებით № 26.7")).toBeInTheDocument();
         });
     });
 
@@ -123,6 +225,7 @@ describe("SalaryEdit", () => {
             renderEditor("/salaryEdit/2");
 
             expect(await screen.findByText("ხელფასის უწყისი 05.10.2026")).toBeInTheDocument();
+            expect(field("ხელფასის თვე")).toHaveValue("2026-09");
             expect(field("დარიცხვის თარიღი")).toHaveValue("05.10.2026");
             expect(field("გადარიცხვის თარიღი")).toHaveValue("04.10.2026");
             expect(tableRows(0)).toEqual([
@@ -168,14 +271,32 @@ describe("SalaryEdit", () => {
 
             expect(button(/გამოთვლა/)).toBeDisabled();
             expect(button(/გადარიცხვის ფაილის მომზადება/)).toBeDisabled();
-            expect(screen.getByText("ჯერ თარიღები შეინახეთ")).toBeInTheDocument();
+            expect(screen.getByText("ჯერ თვე და თარიღები შეინახეთ")).toBeInTheDocument();
             fireEvent.click(button(/შენახვა/));
             await waitFor(() =>
                 expect(changes(calls)).toEqual([
-                    ["PUT", "/salary/2", { shChargeDate: "2026-10-05", shTransferDate: "2026-10-06" }],
+                    ["PUT", "/salary/2", { shSalaryMonth: "2026-09-01", shChargeDate: "2026-10-05", shTransferDate: "2026-10-06" }],
                 ])
             );
             expect(location()).toBe("/salaryEdit/2");
+        });
+
+        // a stored header keeps its dates until the operator changes the month
+        it("refills both dates when the month is changed", async () => {
+            const calls = serve();
+            renderEditor("/salaryEdit/2");
+            await screen.findByText("ხელფასის უწყისი 05.10.2026");
+            expect(calls.some((c) => c.url.includes("/dates?"))).toBe(false);
+
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "0002-11" } });
+            expect(field("დარიცხვის თარიღი")).toHaveValue("");
+            expect(calls.some((c) => c.url.includes("/dates?"))).toBe(false);
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2026-11" } });
+
+            await waitFor(() => expect(field("დარიცხვის თარიღი")).toHaveValue("05.12.2026"));
+            expect(field("გადარიცხვის თარიღი")).toHaveValue("04.12.2026");
+            expect(button(/გამოთვლა/)).toBeDisabled();
+            expect(button(/შენახვა/)).toBeEnabled();
         });
 
         it("deletes the header after confirmation and returns to the list", async () => {
@@ -410,6 +531,7 @@ describe("SalaryEdit", () => {
             return mockFetchFiles((call) => {
                 if (call.url.includes("/transferfile"))
                     return nextFile < fileReplies.length ? fileReplies[nextFile++] : never<FileReply>();
+                if (call.url.includes("/dates?")) return datesReply(salaryDatesData);
                 if (call.method === "GET") {
                     const body = call.url.endsWith("/formlookups") ? salaryLookups : salaryHeaderData();
                     return { status: 200, text: JSON.stringify(body), headers: json };
@@ -543,6 +665,28 @@ describe("SalaryEdit", () => {
             expect(field("დარიცხვის თარიღი")).toHaveValue("2026-10-06");
         });
 
+        // the lessons are found by the month, so a count with an unsaved one would use the old month
+        it("counts a changed month as unsaved even with the same dates", async () => {
+            serve(salaryHeaderData(), undefined, () =>
+                datesReply({
+                    chargeDate: salaryHeaderData().shChargeDate,
+                    transferDate: salaryHeaderData().shTransferDate,
+                    orderNumber: "26.7",
+                })
+            );
+            await openHeader();
+            expect(button(/გამოთვლა/)).toBeEnabled();
+            expect(screen.queryByText(/თარიღები შეივსო/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/ბრძანება არ მოქმედებს/)).not.toBeInTheDocument();
+
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2026-11" } });
+            await screen.findByText(/თარიღები შეივსო/);
+
+            expect(field("დარიცხვის თარიღი")).toHaveValue("05.10.2026");
+            expect(button(/გამოთვლა/)).toBeDisabled();
+            expect(button(/შენახვა/)).toBeEnabled();
+        });
+
         it("counts a changed charge date as unsaved", async () => {
             serve();
             await openHeader();
@@ -551,7 +695,7 @@ describe("SalaryEdit", () => {
 
             expect(button(/შენახვა/)).toBeEnabled();
             expect(button(/გამოთვლა/)).toBeDisabled();
-            expect(screen.getByText("ჯერ თარიღები შეინახეთ")).toBeInTheDocument();
+            expect(screen.getByText("ჯერ თვე და თარიღები შეინახეთ")).toBeInTheDocument();
         });
 
         // the page sends the header itself; the browser must not submit the form
@@ -710,7 +854,8 @@ describe("SalaryEdit", () => {
         it("shows the spinner while a new header is created", async () => {
             serveInTurn([]);
             renderEditor("/salaryEdit");
-            await screen.findByText("ახალი უწყისი");
+            await screen.findByText(/თარიღები შეივსო/);
+            expect(button(/შექმნა/)).toBeEnabled();
 
             fireEvent.click(button(/შექმნა/));
 

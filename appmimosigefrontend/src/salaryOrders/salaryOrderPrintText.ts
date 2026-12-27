@@ -39,6 +39,8 @@ export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, strin
     return fields;
 }
 
-export function salaryOrderSignatureLine(print: ISalaryOrderPrint): string {
+export function salaryOrderSignatureLine(
+    print: Pick<ISalaryOrderPrint, "signerTitle" | "signerName">
+): string {
     return [print.signerTitle, "____________", print.signerName].filter((part) => part !== "").join(" ");
 }

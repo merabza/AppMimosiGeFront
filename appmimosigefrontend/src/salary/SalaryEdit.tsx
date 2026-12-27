@@ -1,6 +1,6 @@
 //SalaryEdit.tsx
 
-import { useEffect, useState, type FC } from "react";
+import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import { Alert, Button, Col, Form, Row, Spinner } from "react-bootstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -17,14 +17,17 @@ import {
     useDownloadTransferFileMutation,
     useGetSalaryFormLookupsQuery,
     useGetSalaryHeaderQuery,
+    useLazyGetSalaryDatesQuery,
     useUpdateSalaryHeaderMutation,
 } from "../redux/api/salaryApi";
-import type { ISalaryCountResult } from "../redux/types/salaryTypes";
+import type { ISalaryCountResult, ISalaryDates } from "../redux/types/salaryTypes";
 import { formatDate } from "../studentContracts/dateFormat";
 import {
+    isSalaryMonthTyped,
     newSalaryHeaderForm,
     salaryHeaderFormToRequest,
     salaryHeaderToForm,
+    withSalaryDates,
     type ISalaryHeaderForm,
 } from "./salaryForm";
 import { salaryEditUrl, salaryMenuKey, useHasSalaryRight } from "./salaryMenu";
@@ -32,7 +35,7 @@ import SalaryParts from "./SalaryParts";
 import SalaryLines from "./SalaryLines";
 import DateInput from "../appcarcass/editorParts/DateInput";
 
-//Access-ის FrmSalary-ის ერთი უწყისი: თარიღები, მდგენელები, გამოთვლა, სტრიქონები და გადარიცხვის ფაილი
+//Access-ის FrmSalary-ის ერთი უწყისი: ხელფასის თვე და თარიღები, მდგენელები, გამოთვლა, სტრიქონები და გადარიცხვის ფაილი
 const SalaryEdit: FC = () => {
     const { shId: shIdParam } = useParams<{ shId: string }>();
     const shId = shIdParam ? Number(shIdParam) : undefined;
@@ -48,6 +51,7 @@ const SalaryEdit: FC = () => {
     const [updateHeader, { isLoading: updating }] = useUpdateSalaryHeaderMutation();
     const [deleteHeader, { isLoading: deleting }] = useDeleteSalaryHeaderMutation();
     const [countSalary, { isLoading: counting }] = useCountSalaryMutation();
+    const [loadDates] = useLazyGetSalaryDatesQuery();
     const [downloadTransfer, { isLoading: downloading }] = useDownloadTransferFileMutation();
     const [ApiLoadHaveErrors] = useAlert(EAlertKind.ApiLoad);
 
@@ -56,6 +60,11 @@ const SalaryEdit: FC = () => {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showCountConfirm, setShowCountConfirm] = useState(false);
     const [countResult, setCountResult] = useState<ISalaryCountResult | null>(null);
+    //ბოლოს ჩაწერილი თარიღების წყარო: მოქმედი ბრძანება ან ის, რომ თვეზე ბრძანება არ მოქმედებს
+    const [salaryDates, setSalaryDates] = useState<ISalaryDates | null>(null);
+    const [datesLoading, setDatesLoading] = useState(false);
+    //თარიღების ბოლო მოთხოვნის ნომერი: თვის სწრაფი შეცვლისას წინა თვის დაგვიანებული პასუხი აღარ იწერება
+    const datesRequest = useRef(0);
 
     //ფორმა ერთხელ ივსება თითო უწყისზე (ან ახალზე), რომ ხელახალმა ჩატვირთვამ შეყვანილი არ წაშალოს
     //რენდერისას და არა ეფექტში (react-hooks/set-state-in-effect)
@@ -74,7 +83,40 @@ const SalaryEdit: FC = () => {
         dispatch(clearAlert(EAlertKind.ApiMutation));
         // eslint-disable-next-line react-hooks/set-state-in-effect -- სხვა უწყისზე გადასვლა: შეტყობინება dispatch-ით სუფთავდება, დათვლის შედეგიც მასთან ერთად
         setCountResult(null);
+        setSalaryDates(null);
     }, [dispatch, currentKey]);
+
+    //ხელფასის თვის თარიღები ბრძანებით (AppMimosiGe#15); ოპერატორს მათი შეცვლა მერე შეუძლია
+    const fillDates = useCallback(
+        async (month: string) => {
+            const request = ++datesRequest.current;
+            setSalaryDates(null);
+            setDatesLoading(true);
+            try {
+                const dates = await loadDates(month).unwrap();
+                if (request !== datesRequest.current) return;
+                setForm((f) => (f ? withSalaryDates(f, dates) : f));
+                setSalaryDates(dates);
+            } catch {
+                //შეცდომა უკვე ჩაიწერა ApiMutation-ში და ქვემოთ ჩანს
+            } finally {
+                if (request === datesRequest.current) setDatesLoading(false);
+            }
+        },
+        [loadDates]
+    );
+
+    const cancelDates = useCallback(() => {
+        datesRequest.current++;
+        setDatesLoading(false);
+    }, []);
+
+    //ახალი უწყისის თარიღები გახსნისთანავე ივსება; სხვა უწყისზე გადასვლა მოლოდინში მყოფ პასუხს აუქმებს
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- ჩატვირთვის დაწყება: მდგომარეობა სერვერის პასუხს ელოდება
+        if (hasRight && currentKey === "new") void fillDates(newSalaryHeaderForm().shSalaryMonth);
+        return cancelDates;
+    }, [hasRight, currentKey, fillDates, cancelDates]);
 
     if (hasRight === false) return <h5>ხელფასების ნახვის უფლება არ გაქვთ</h5>;
 
@@ -90,14 +132,22 @@ const SalaryEdit: FC = () => {
 
     const saving = creating || updating;
     const savedForm = header ? salaryHeaderToForm(header) : null;
-    //შეუნახავი თარიღებით გამოთვლა და ფაილი ძველ თარიღებს გამოიყენებდა
+    //შეუნახავი თვით გამოთვლა და შეუნახავი თარიღით ფაილი ძველს გამოიყენებდა
     const dirty =
         savedForm === null ||
+        savedForm.shSalaryMonth !== form.shSalaryMonth ||
         savedForm.shChargeDate !== form.shChargeDate ||
         savedForm.shTransferDate !== form.shTransferDate;
 
     const setField = <K extends keyof ISalaryHeaderForm>(field: K, value: ISalaryHeaderForm[K]) =>
         setForm((f) => (f ? { ...f, [field]: value } : f));
+
+    //თვის შეცვლა ორივე თარიღს თავიდან ავსებს: ძველი თარიღები სხვა თვისაა
+    function changeMonth(month: string) {
+        setForm((f) => (f ? { ...f, shSalaryMonth: month, shChargeDate: "", shTransferDate: "" } : f));
+        dispatch(clearAlert(EAlertKind.ApiMutation));
+        if (isSalaryMonthTyped(month)) void fillDates(month);
+    }
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
@@ -173,6 +223,18 @@ const SalaryEdit: FC = () => {
                 <Row className="align-items-end">
                     <Col sm="3">
                         <Form.Group className="mb-2">
+                            <Form.Label htmlFor="shSalaryMonth">ხელფასის თვე</Form.Label>
+                            <Form.Control
+                                id="shSalaryMonth"
+                                type="month"
+                                required
+                                value={form.shSalaryMonth}
+                                onChange={(e) => changeMonth(e.target.value)}
+                            />
+                        </Form.Group>
+                    </Col>
+                    <Col sm="3">
+                        <Form.Group className="mb-2">
                             <Form.Label htmlFor="shChargeDate">დარიცხვის თარიღი</Form.Label>
                             <DateInput
                                 id="shChargeDate"
@@ -193,7 +255,7 @@ const SalaryEdit: FC = () => {
                             />
                         </Form.Group>
                     </Col>
-                    <Col sm="6" className="text-end mb-2">
+                    <Col sm="3" className="text-end mb-2">
                         <Button
                             variant="secondary"
                             className="me-2"
@@ -201,16 +263,25 @@ const SalaryEdit: FC = () => {
                         >
                             <FontAwesomeIcon icon="window-close" /> დახურვა
                         </Button>
-                        <Button type="submit" disabled={saving || !dirty}>
+                        <Button type="submit" disabled={saving || datesLoading || !dirty}>
                             <FontAwesomeIcon icon="save" />
                             {shId === undefined ? " შექმნა" : " შენახვა"}
                             {saving && <Spinner size="sm" animation="border" />}
                         </Button>
                     </Col>
                 </Row>
+                {salaryDates !== null && salaryDates.orderNumber === null && (
+                    <Alert variant="warning">
+                        ამ თვეზე ხელფასის დარიცხვის რიცხვის ბრძანება არ მოქმედებს: თარიღები ხელით შეიყვანეთ
+                    </Alert>
+                )}
+                {salaryDates !== null && salaryDates.orderNumber !== null && (
+                    <div>
+                        <Form.Text>თარიღები შეივსო ბრძანებით № {salaryDates.orderNumber}</Form.Text>
+                    </div>
+                )}
                 <Form.Text>
-                    დარიცხვის თარიღით პოულობს გამოთვლა ჩატარებული გაკვეთილების ხელფასს: წინა თვის გაკვეთილები
-                    მომდევნო თვის 5 რიცხვის უწყისში ხვდება
+                    გამოთვლა ხელფასის თვის გაკვეთილებს პოულობს; თვის არჩევა თარიღებს ავსებს, მათი შეცვლა შეიძლება
                 </Form.Text>
             </Form>
 
@@ -233,7 +304,7 @@ const SalaryEdit: FC = () => {
                             <FontAwesomeIcon icon="file-export" /> გადარიცხვის ფაილის მომზადება
                             {downloading && <Spinner size="sm" animation="border" />}
                         </Button>
-                        {dirty && <Form.Text className="ms-2">ჯერ თარიღები შეინახეთ</Form.Text>}
+                        {dirty && <Form.Text className="ms-2">ჯერ თვე და თარიღები შეინახეთ</Form.Text>}
                     </div>
                     {countResult && (
                         <Alert variant="success" show onClose={() => setCountResult(null)} dismissible>

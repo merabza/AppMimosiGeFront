@@ -11,6 +11,7 @@ import { fileResponseHandler } from "../../salary/downloadFile";
 import { declarationFileName, monthToRequest, transferFileName } from "../../salary/salaryForm";
 import type {
     ISalaryCountResult,
+    ISalaryDates,
     ISalaryFormLookups,
     ISalaryHeader,
     ISalaryHeaderRequest,
@@ -67,6 +68,14 @@ export const salaryApi = createApi({
             keepUnusedDataFor: 0,
             onQueryStarted: (_, { dispatch, queryFulfilled }) =>
                 reportLoadError(dispatch, queryFulfilled),
+        }),
+        //month "YYYY-MM". შეცდომა ფორმის ქვემოთ ჩანს (ApiMutation) და არა გვერდის ნაცვლად: თარიღების ხელით შეყვანა მაინც
+        //შეიძლება. პასუხი ქეშში არ რჩება: ბრძანებები სხვა გვერდზე იცვლება
+        getSalaryDates: builder.query<ISalaryDates, string>({
+            query: (month) => ({ url: `${baseUrl}/dates`, params: { month: monthToRequest(month) } }),
+            keepUnusedDataFor: 0,
+            onQueryStarted: (_, { dispatch, queryFulfilled }) =>
+                reportMutationError(dispatch, queryFulfilled),
         }),
         createSalaryHeader: builder.mutation<number, ISalaryHeaderRequest>({
             query: (request) => ({ url: baseUrl, method: "POST", body: request }),
@@ -145,6 +154,7 @@ export const {
     useGetSalaryHeadersQuery,
     useGetSalaryFormLookupsQuery,
     useGetSalaryHeaderQuery,
+    useLazyGetSalaryDatesQuery,
     useCreateSalaryHeaderMutation,
     useUpdateSalaryHeaderMutation,
     useDeleteSalaryHeaderMutation,

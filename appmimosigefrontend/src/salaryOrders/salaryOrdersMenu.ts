@@ -7,6 +7,8 @@ import { SalaryOrderType } from "./salaryOrderType";
 export const salaryOrdersMenuKey = "salaryOrders";
 export const salaryOrderEditRoute = "salaryOrderEdit";
 export const salaryOrderPrintRoute = "salaryOrderPrint";
+export const salaryDayOrderEditRoute = "salaryDayOrderEdit";
+export const salaryDayOrderPrintRoute = "salaryDayOrderPrint";
 
 //undefined: მენიუ ჯერ იტვირთება
 export function useHasSalaryOrdersRight(): boolean | undefined {
@@ -26,6 +28,15 @@ export function newSalaryOrderUrl(orderType: number): string {
 
 export function salaryOrderPrintUrl(orderId: number): string {
     return `/${salaryOrderPrintRoute}/${orderId}`;
+}
+
+//ხელფასის დარიცხვის რიცხვის ბრძანების რედაქტორი; orderId-ის გარეშე ახალი
+export function salaryDayOrderEditUrl(orderId?: number): string {
+    return orderId === undefined ? `/${salaryDayOrderEditRoute}` : `/${salaryDayOrderEditRoute}/${orderId}`;
+}
+
+export function salaryDayOrderPrintUrl(orderId: number): string {
+    return `/${salaryDayOrderPrintRoute}/${orderId}`;
 }
 
 //ახალი ბრძანების სახე ბმულიდან; null: არ არის ან არასწორია

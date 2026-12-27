@@ -1,6 +1,7 @@
 //salaryForm.ts
 
 import type {
+    ISalaryDates,
     ISalaryHeader,
     ISalaryHeaderRequest,
     ISalaryLine,
@@ -14,28 +15,42 @@ import { toDateInputValue } from "../studentContracts/dateFormat";
 export const lessonSalaryPartTypeId = 1;
 const deductionCountPlaceId = 2;
 
-//უწყისის თარიღები <input type="date">-ის მნიშვნელობებით ("YYYY-MM-DD")
+//ხელფასის თვე <input type="month">-ის მნიშვნელობით ("YYYY-MM"), თარიღები "YYYY-MM-DD"
 export interface ISalaryHeaderForm {
+    shSalaryMonth: string;
     shChargeDate: string;
     shTransferDate: string;
 }
 
-//ახალი უწყისი: მიმდინარე თვის 5 რიცხვი, ანუ წინა თვის ჩატარებული გაკვეთილების ხელფასის დარიცხვის თარიღი
+//ახალი უწყისი წინა თვის ხელფასია; თარიღებს თვის მიხედვით სერვერი იძლევა (useLazyGetSalaryDatesQuery)
 export function newSalaryHeaderForm(now: Date = new Date()): ISalaryHeaderForm {
-    const month = `${now.getMonth() + 1}`.padStart(2, "0");
-    const fifth = `${now.getFullYear()}-${month}-05`;
-    return { shChargeDate: fifth, shTransferDate: fifth };
+    return { shSalaryMonth: previousMonthInputValue(now), shChargeDate: "", shTransferDate: "" };
+}
+
+//წლის აკრეფისას ველი შუალედურ თვეებსაც იძლევა ("0002-11", "0020-11"): მათზე თარიღები არ იკითხება
+export function isSalaryMonthTyped(month: string): boolean {
+    return /^20\d\d-\d\d$/.test(month);
+}
+
+//სერვერის თარიღები ფორმაში; თუ თვეზე ბრძანება არ მოქმედებს, ველები ცარიელია და ოპერატორი ავსებს
+export function withSalaryDates(form: ISalaryHeaderForm, dates: ISalaryDates): ISalaryHeaderForm {
+    return {
+        ...form,
+        shChargeDate: toDateInputValue(dates.chargeDate),
+        shTransferDate: toDateInputValue(dates.transferDate),
+    };
 }
 
 export function salaryHeaderToForm(header: ISalaryHeader): ISalaryHeaderForm {
     return {
+        shSalaryMonth: header.shSalaryMonth.slice(0, 7),
         shChargeDate: toDateInputValue(header.shChargeDate),
         shTransferDate: toDateInputValue(header.shTransferDate),
     };
 }
 
 export function salaryHeaderFormToRequest(form: ISalaryHeaderForm): ISalaryHeaderRequest {
-    return { shChargeDate: form.shChargeDate, shTransferDate: form.shTransferDate };
+    return { ...form, shSalaryMonth: monthToRequest(form.shSalaryMonth) };
 }
 
 //მდგენელის ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში
@@ -136,7 +151,7 @@ export function salaryLineTotals(lines: ISalaryLine[]): ISalaryLineTotals {
     };
 }
 
-//დეკლარაციის თვე <input type="month">-ით ("YYYY-MM"); ნაგულისხმევად წინა თვე (Access-ის ფორმის ნაგულისხმევი)
+//თვე <input type="month">-ით ("YYYY-MM"): დეკლარაციის (Access-ის ფორმის ნაგულისხმევი) და ახალი უწყისის წინა თვე
 export function previousMonthInputValue(now: Date = new Date()): string {
     const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     return `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, "0")}`;

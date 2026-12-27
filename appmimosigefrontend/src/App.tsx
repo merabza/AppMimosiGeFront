@@ -102,6 +102,8 @@ import SalaryEdit from "./salary/SalaryEdit";
 import SalaryOrders from "./salaryOrders/SalaryOrders";
 import SalaryOrderEdit from "./salaryOrders/SalaryOrderEdit";
 import SalaryOrderPrint from "./salaryOrders/SalaryOrderPrint";
+import SalaryDayOrderEdit from "./salaryOrders/SalaryDayOrderEdit";
+import SalaryDayOrderPrint from "./salaryOrders/SalaryDayOrderPrint";
 import Holidays from "./holidays/Holidays";
 import NewAcademicYear from "./academicYear/NewAcademicYear";
 import Reports from "./reports/Reports";
@@ -298,6 +300,15 @@ const App: FC = () => {
                             <Route
                                 path="salaryOrderPrint/:orderId"
                                 element={<SalaryOrderPrint />}
+                            />
+                            <Route
+                                path="salaryDayOrderEdit/:orderId"
+                                element={<SalaryDayOrderEdit />}
+                            />
+                            <Route path="salaryDayOrderEdit" element={<SalaryDayOrderEdit />} />
+                            <Route
+                                path="salaryDayOrderPrint/:orderId"
+                                element={<SalaryDayOrderPrint />}
                             />
                             {/* mdList/:tableName-ზე ზუსტი მისამართი: ცხრილს აღდგომის დღეების ღილაკი აქვს */}
                             <Route path="mdList/Holidays/:recName" element={<Holidays />} />

@@ -36,15 +36,15 @@ describe("Salary", () => {
     it("lists the headers with their dates, line counts and net sums", async () => {
         mockFetch(() => ({
             status: 200,
-            body: [salaryHeaderRow(), salaryHeaderRow({ shId: 3, shChargeDate: "2026-11-05T00:00:00", linesCount: 0, amountNetSum: 0 })],
+            body: [salaryHeaderRow(), salaryHeaderRow({ shId: 3, shSalaryMonth: "2026-10-01T00:00:00", shChargeDate: "2026-11-05T00:00:00", linesCount: 0, amountNetSum: 0 })],
         }));
         renderList();
 
         const rows = within((await screen.findAllByRole("table"))[0]).getAllByRole("row");
         expect(rows.map((r) => Array.from(r.querySelectorAll("th,td")).map((c) => c.textContent))).toEqual([
-            ["დარიცხვის თარიღი", "გადარიცხვის თარიღი", "სტრიქონები", "გადასარიცხი"],
-            ["05.10.2026", "04.10.2026", "2", "3771.44"],
-            ["05.11.2026", "04.10.2026", "0", "0.00"],
+            ["ხელფასის თვე", "დარიცხვის თარიღი", "გადარიცხვის თარიღი", "სტრიქონები", "გადასარიცხი"],
+            ["09.2026", "05.10.2026", "04.10.2026", "2", "3771.44"],
+            ["10.2026", "05.11.2026", "04.10.2026", "0", "0.00"],
         ]);
         expect(screen.getByRole("link", { name: "05.10.2026" })).toHaveAttribute("href", "/salaryEdit/2");
         expect(screen.getByRole("link", { name: /ახალი უწყისი/ })).toHaveAttribute("href", "/salaryEdit");

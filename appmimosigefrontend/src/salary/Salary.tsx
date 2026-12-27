@@ -15,10 +15,10 @@ import {
     useGetSalaryHeadersQuery,
 } from "../redux/api/salaryApi";
 import { formatDate } from "../studentContracts/dateFormat";
-import { formatMoney, previousMonthInputValue } from "./salaryForm";
+import { formatMoney, formatMonth, previousMonthInputValue } from "./salaryForm";
 import { salaryEditUrl, useHasSalaryRight } from "./salaryMenu";
 
-//Access-ის FrmSalary-ის უწყისები (დარიცხვის თარიღით) და დეკლარაციის ფაილი თვის მიხედვით
+//Access-ის FrmSalary-ის უწყისები (ხელფასის თვით და დარიცხვის თარიღით) და დეკლარაციის ფაილი თვის მიხედვით
 const Salary: FC = () => {
     const dispatch = useAppDispatch();
     const hasRight = useHasSalaryRight();
@@ -75,6 +75,7 @@ const Salary: FC = () => {
             <Table striped bordered hover size="sm">
                 <thead>
                     <tr>
+                        <th>ხელფასის თვე</th>
                         <th>დარიცხვის თარიღი</th>
                         <th>გადარიცხვის თარიღი</th>
                         <th className="text-end">სტრიქონები</th>
@@ -84,6 +85,7 @@ const Salary: FC = () => {
                 <tbody>
                     {headers.map((header) => (
                         <tr key={header.shId}>
+                            <td>{formatMonth(header.shSalaryMonth)}</td>
                             <td>
                                 <Link to={salaryEditUrl(header.shId)}>{formatDate(header.shChargeDate)}</Link>
                             </td>
@@ -94,7 +96,7 @@ const Salary: FC = () => {
                     ))}
                     {headers.length === 0 && (
                         <tr>
-                            <td colSpan={4}>უწყისები არ არის</td>
+                            <td colSpan={5}>უწყისები არ არის</td>
                         </tr>
                     )}
                 </tbody>

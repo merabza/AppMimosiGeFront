@@ -12,11 +12,13 @@ import { useAlert } from "../appcarcass/hooks/useAlert";
 import { useGetSalaryOrdersQuery } from "../redux/api/salaryOrdersApi";
 import { formatAmount } from "../payments/paymentsListFilter";
 import { formatDate } from "../studentContracts/dateFormat";
+import SalaryDayOrders from "./SalaryDayOrders";
 import { salaryOrderNote } from "./salaryOrderForm";
 import { newSalaryOrderUrl, salaryOrderEditUrl, useHasSalaryOrdersRight } from "./salaryOrdersMenu";
 import { SalaryOrderType, salaryOrderTypeName } from "./salaryOrderType";
 
-//ხელფასის ბრძანებები (D223–D230) ნომრის კლებადობით; ბრძანებები ცოტაა, ამიტომ სია გვერდებად არ იყოფა
+//ხელფასის ბრძანებები (D223–D230) ნომრის კლებადობით; ბრძანებები ცოტაა, ამიტომ სია გვერდებად არ იყოფა. ქვემოთ
+//დარიცხვის რიცხვის ბრძანებებია
 const SalaryOrders: FC = () => {
     const dispatch = useAppDispatch();
     const hasRight = useHasSalaryOrdersRight();
@@ -92,6 +94,8 @@ const SalaryOrders: FC = () => {
                     )}
                 </tbody>
             </Table>
+
+            <SalaryDayOrders />
         </div>
     );
 };

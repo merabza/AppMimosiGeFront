@@ -6,6 +6,7 @@ import { mockFetch, testBaseUrl } from "../../testUtils/testStore";
 import {
     captureDownloads,
     createSalaryStore,
+    salaryDatesData,
     mockFetchFiles,
     salaryHeaderData,
     salaryHeaderRow,
@@ -16,7 +17,7 @@ import { salaryApi } from "./salaryApi";
 
 const base = `${testBaseUrl}/salary`;
 
-const headerRequest = { shChargeDate: "2026-10-05", shTransferDate: "2026-10-04" };
+const headerRequest = { shSalaryMonth: "2026-09-01", shChargeDate: "2026-10-05", shTransferDate: "2026-10-04" };
 const partRequest = { teacherContractId: 5, salaryPartTypeId: 4, spAmount: 10 };
 
 const serverError = {
@@ -105,6 +106,26 @@ describe("salaryApi", () => {
         expect(calls.map((c) => c.url)).toEqual([`${base}/formlookups`, `${base}/2`]);
         expect(lookups.data).toEqual(salaryLookups);
         expect(header.data).toEqual(salaryHeaderData());
+    });
+
+    it("loads the dates of a month", async () => {
+        const calls = mockFetch(() => ({ status: 200, body: salaryDatesData }));
+
+        const dates = await createSalaryStore().dispatch(salaryApi.endpoints.getSalaryDates.initiate("2026-11"));
+
+        expect(calls.map((c) => [c.method, c.url])).toEqual([["GET", `${base}/dates?month=2026-11-01`]]);
+        expect(dates.data).toEqual(salaryDatesData);
+    });
+
+    // the dates can still be typed by hand, so the error must not replace the page
+    it("writes an error of the dates to the mutation alert", async () => {
+        mockFetch(() => ({ status: 500, body: { title: "Error", status: 500 } }));
+        const store = createSalaryStore();
+
+        await store.dispatch(salaryApi.endpoints.getSalaryDates.initiate("2026-11"));
+
+        await waitFor(() => expect(store.getState().alertState.alert.ApiMutation).toHaveLength(1));
+        expect(store.getState().alertState.alert.ApiLoad).toBeUndefined();
     });
 
     it.each(changes)("%s sends its request", async (_, run, method, url, body) => {

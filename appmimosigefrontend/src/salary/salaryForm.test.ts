@@ -1,7 +1,7 @@
 //salaryForm.test.ts
 
 import { describe, expect, it } from "vitest";
-import { salaryHeaderData, salaryLine, salaryLookups, salaryPart } from "../testUtils/salaryTestStore";
+import { salaryDatesData, salaryHeaderData, salaryLine, salaryLookups, salaryPart } from "../testUtils/salaryTestStore";
 import {
     calculatedPartNote,
     declarationFileName,
@@ -11,6 +11,7 @@ import {
     isDeductionType,
     isPartAmountInvalid,
     isPartCalculated,
+    isSalaryMonthTyped,
     lessonSalaryPartTypeId,
     manualPartTypes,
     monthToRequest,
@@ -23,27 +24,57 @@ import {
     salaryPartFormToRequest,
     salaryPartToForm,
     transferFileName,
+    withSalaryDates,
 } from "./salaryForm";
 
 const types = manualPartTypes(salaryLookups.partTypes);
 
 describe("salaryForm", () => {
-    it("a new header is charged and transferred on the fifth of the current month", () => {
+    it("a new header pays the previous month and has no dates yet", () => {
         expect(newSalaryHeaderForm(new Date(2026, 0, 28, 13))).toEqual({
-            shChargeDate: "2026-01-05",
-            shTransferDate: "2026-01-05",
+            shSalaryMonth: "2025-12",
+            shChargeDate: "",
+            shTransferDate: "",
         });
-        expect(newSalaryHeaderForm(new Date(2026, 10, 1))).toEqual({
-            shChargeDate: "2026-11-05",
-            shTransferDate: "2026-11-05",
+        expect(newSalaryHeaderForm(new Date(2026, 10, 1)).shSalaryMonth).toBe("2026-10");
+    });
+
+    it("fills the dates of the order in force and empties them without one", () => {
+        const form = salaryHeaderToForm(salaryHeaderData());
+
+        expect(withSalaryDates(form, salaryDatesData)).toEqual({
+            shSalaryMonth: "2026-09",
+            shChargeDate: "2026-12-05",
+            shTransferDate: "2026-12-04",
+        });
+        expect(withSalaryDates(form, { chargeDate: null, transferDate: null, orderNumber: null })).toEqual({
+            shSalaryMonth: "2026-09",
+            shChargeDate: "",
+            shTransferDate: "",
         });
     });
 
-    it("the header form keeps the dates only", () => {
+    it.each([
+        ["2026-11", true],
+        ["0002-11", false],
+        ["0202-11", false],
+        ["12026-11", false],
+        ["2026-111", false],
+        ["", false],
+    ])("month %s is typed to the end: %s", (month, typed) => {
+        expect(isSalaryMonthTyped(month)).toBe(typed);
+    });
+
+    it("the header form keeps the month and the dates only", () => {
         const form = salaryHeaderToForm(salaryHeaderData());
 
-        expect(form).toEqual({ shChargeDate: "2026-10-05", shTransferDate: "2026-10-04" });
+        expect(form).toEqual({
+            shSalaryMonth: "2026-09",
+            shChargeDate: "2026-10-05",
+            shTransferDate: "2026-10-04",
+        });
         expect(salaryHeaderFormToRequest(form)).toEqual({
+            shSalaryMonth: "2026-09-01",
             shChargeDate: "2026-10-05",
             shTransferDate: "2026-10-04",
         });

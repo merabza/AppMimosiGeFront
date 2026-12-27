@@ -4,9 +4,10 @@
 
 import type { ILookupItem } from "./studentContractsTypes";
 
-//უწყისების სიის სტრიქონი; თარიღები "YYYY-MM-DDT00:00:00"
+//უწყისების სიის სტრიქონი; თარიღები "YYYY-MM-DDT00:00:00", shSalaryMonth ხელფასის თვის პირველი რიცხვია (AppMimosiGe#15)
 export interface ISalaryHeaderRow {
     shId: number;
+    shSalaryMonth: string;
     shChargeDate: string;
     shTransferDate: string;
     linesCount: number;
@@ -68,6 +69,7 @@ export interface ISalaryLineDetail {
 
 export interface ISalaryHeader {
     shId: number;
+    shSalaryMonth: string;
     shChargeDate: string;
     shTransferDate: string;
     parts: ISalaryPart[];
@@ -77,8 +79,16 @@ export interface ISalaryHeader {
 
 //თარიღები "YYYY-MM-DD"
 export interface ISalaryHeaderRequest {
+    shSalaryMonth: string;
     shChargeDate: string;
     shTransferDate: string;
+}
+
+//თვის ხელფასის თარიღები მოქმედი ბრძანებით; სამივე null, თუ თვეზე ბრძანება არ მოქმედებს
+export interface ISalaryDates {
+    chargeDate: string | null;
+    transferDate: string | null;
+    orderNumber: string | null;
 }
 
 export interface ISalaryPartRequest {

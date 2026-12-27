@@ -1,12 +1,14 @@
 //SalaryOrders.test.tsx
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { setAlertApiMutationError } from "../appcarcass/redux/slices/alertSlice";
 import type { MenuState } from "../testUtils/studentContractsTestStore";
 import { mockFetch, testBaseUrl } from "../testUtils/testStore";
 import {
     createSalaryOrdersStore,
     renderSalaryOrdersOnRoute,
+    salaryDayOrderData,
     salaryOrderRow,
 } from "../testUtils/salaryOrdersTestStore";
 import SalaryOrders from "./SalaryOrders";
@@ -14,6 +16,10 @@ import SalaryOrders from "./SalaryOrders";
 afterEach(() => {
     vi.restoreAllMocks();
 });
+
+function serve(orders: unknown[], dayOrders: unknown[] = []) {
+    return mockFetch((call) => ({ status: 200, body: call.url.endsWith("/salarydayorders") ? dayOrders : orders }));
+}
 
 function renderList(menu: MenuState = "withRight") {
     const store = createSalaryOrdersStore(menu);
@@ -23,9 +29,7 @@ function renderList(menu: MenuState = "withRight") {
 
 describe("SalaryOrders", () => {
     it("lists the orders with their notes", async () => {
-        const calls = mockFetch(() => ({
-            status: 200,
-            body: [
+        const calls = serve([
                 salaryOrderRow({
                     id: 14,
                     orderType: 2,
@@ -44,11 +48,10 @@ describe("SalaryOrders", () => {
                     netAmount: null,
                     isLocked: true,
                 }),
-            ],
-        }));
+            ]);
         renderList();
 
-        const rows = within(await screen.findByRole("table")).getAllByRole("row");
+        const rows = within((await screen.findAllByRole("table"))[0]).getAllByRole("row");
         expect(rows.map((r) => Array.from(r.querySelectorAll("th,td")).map((c) => c.textContent))).toEqual([
             [
                 "№",
@@ -96,7 +99,10 @@ describe("SalaryOrders", () => {
             ],
         ]);
         expect(screen.getByRole("link", { name: "27.1" })).toHaveAttribute("href", "/salaryOrderEdit/14");
-        expect(calls.map((c) => c.url)).toEqual([`${testBaseUrl}/salaryorders`]);
+        expect(calls.map((c) => c.url)).toEqual([
+            `${testBaseUrl}/salaryorders`,
+            `${testBaseUrl}/salarydayorders`,
+        ]);
     });
 
     it("links the new assignment and removal editors", async () => {
@@ -112,6 +118,47 @@ describe("SalaryOrders", () => {
             "/salaryOrderEdit?orderType=2"
         );
         expect(screen.getByText("ბრძანებები არ არის")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /ახალი დარიცხვის რიცხვი/ })).toHaveAttribute(
+            "href",
+            "/salaryDayOrderEdit"
+        );
+        expect(await screen.findByText("დარიცხვის რიცხვი ჯერ არ არის დამტკიცებული")).toBeInTheDocument();
+    });
+
+    it("lists the salary day orders under them", async () => {
+        serve([], [salaryDayOrderData({ id: 9, number: "27.2", isLocked: false }), salaryDayOrderData({ isLocked: true })]);
+        renderList();
+
+        await screen.findByRole("link", { name: "26.7" });
+        const section = screen.getByRole("region", { name: "ხელფასის დარიცხვის რიცხვი" });
+        const rows = within(section).getAllByRole("row");
+        const row = ["20.11.2026", "01.12.2026", "5", "წინა თვე", "შაბათი, კვირა", "კვირა"];
+        expect(rows.map((r) => Array.from(r.querySelectorAll("th,td")).map((c) => c.textContent))).toEqual([
+            [
+                "№",
+                "გამოცემის თარიღი",
+                "მოქმედების დაწყება",
+                "რიცხვი",
+                "ხელფასის თვე",
+                "ოფიციალურად არასამუშაო",
+                "ჩვენი არასამუშაო",
+                "შენიშვნა",
+            ],
+            ["27.2", ...row, ""],
+            ["26.7", ...row, "ხელფასი გაცემულია, აღარ იცვლება"],
+        ]);
+        expect(screen.getByRole("link", { name: "26.7" })).toHaveAttribute("href", "/salaryDayOrderEdit/7");
+    });
+
+    // an error left by an order's editor is not shown here
+    it("clears an old mutation error when it opens", async () => {
+        serve([]);
+        const store = createSalaryOrdersStore();
+        store.dispatch(setAlertApiMutationError([{ errorCode: "Old", errorMessage: "old error" }]));
+
+        renderSalaryOrdersOnRoute(<SalaryOrders />, store, "/salaryOrders", "/salaryOrders");
+
+        await waitFor(() => expect(store.getState().alertState.alert.ApiMutation ?? []).toEqual([]));
     });
 
     it("does not load without the right", async () => {

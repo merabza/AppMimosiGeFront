@@ -17,6 +17,7 @@ import userReducer, { setUser } from "../appcarcass/redux/slices/userSlice";
 import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
 import { salaryApi } from "../redux/api/salaryApi";
 import type {
+    ISalaryDates,
     ISalaryFormLookups,
     ISalaryHeader,
     ISalaryHeaderRow,
@@ -136,9 +137,17 @@ export const salaryLookups: ISalaryFormLookups = {
     ],
 };
 
+// the dates of November 2026 by order 26.7: December 5 is a Saturday (the example of AppMimosiGe#15)
+export const salaryDatesData: ISalaryDates = {
+    chargeDate: "2026-12-05T00:00:00",
+    transferDate: "2026-12-04T00:00:00",
+    orderNumber: "26.7",
+};
+
 export function salaryHeaderRow(changes: Partial<ISalaryHeaderRow> = {}): ISalaryHeaderRow {
     return {
         shId: 2,
+        shSalaryMonth: "2026-09-01T00:00:00",
         shChargeDate: "2026-10-05T00:00:00",
         shTransferDate: "2026-10-04T00:00:00",
         linesCount: 2,
@@ -185,6 +194,7 @@ export function salaryLine(changes: Partial<ISalaryLine> = {}): ISalaryLine {
 export function salaryHeaderData(changes: Partial<ISalaryHeader> = {}): ISalaryHeader {
     return {
         shId: 2,
+        shSalaryMonth: "2026-09-01T00:00:00",
         shChargeDate: "2026-10-05T00:00:00",
         shTransferDate: "2026-10-04T00:00:00",
         parts: [
