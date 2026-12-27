@@ -7,7 +7,7 @@ import type { IGroupStudentContractLookup } from "../redux/types/groupsTypes";
 import GroupTeachersTab from "../groups/GroupTeachersTab";
 import GroupStudentsTab from "../groups/GroupStudentsTab";
 import GroupDayTimePlacesTab from "../groups/GroupDayTimePlacesTab";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 import type { IGroupOrderForm } from "./groupOrderForm";
 import { hasInitialOrderOverlaps, type IInitialOrderOverlaps } from "./initialGroupOrderForm";
 import GroupOrderGroupFields from "./GroupOrderGroupFields";

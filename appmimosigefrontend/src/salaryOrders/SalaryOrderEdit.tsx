@@ -18,7 +18,7 @@ import {
     useUpdateSalaryOrderMutation,
 } from "../redux/api/salaryOrdersApi";
 import type { ISalaryOrderFormLookups } from "../redux/types/salaryOrdersTypes";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 import { salaryOrderAmounts, type SalaryAmountField } from "./salaryOrderAmounts";
 import {
     amountsToForm,

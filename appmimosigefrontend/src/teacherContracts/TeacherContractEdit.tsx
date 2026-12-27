@@ -31,7 +31,7 @@ import {
     teacherContractsMenuKey,
     useHasTeacherContractsRight,
 } from "./teacherContractsMenu";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 type TextField =
     | "contractNumber"

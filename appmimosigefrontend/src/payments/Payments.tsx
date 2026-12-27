@@ -37,7 +37,7 @@ import {
     type IPaymentsListFilter,
 } from "./paymentsListFilter";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 interface IGridState {
     offset: number;

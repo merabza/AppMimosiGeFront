@@ -27,7 +27,7 @@ import {
     workHourToForm,
 } from "./workHourForm";
 import { useHasWorkHoursRight, workHoursMenuKey } from "./workHoursMenu";
-import DateTimeInput from "../common/DateTimeInput";
+import DateTimeInput from "../appcarcass/editorParts/DateTimeInput";
 
 //Access-ის FrmWorkHours-ის სტრიქონი: თანამშრომელი, სამუშაოს დაწყება და დასრულება
 const WorkHourEdit: FC = () => {

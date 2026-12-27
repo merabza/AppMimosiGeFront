@@ -20,7 +20,7 @@ import {
 import type { IGroupOrderRow } from "../redux/types/groupOrdersTypes";
 import { formatDate } from "../studentContracts/dateFormat";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 import {
     groupOrderEditUrl,
     newGroupOrderUrl,

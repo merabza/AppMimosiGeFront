@@ -18,7 +18,7 @@ import {
 } from "../testUtils/crmCallsTestStore";
 import type { ICrmCall } from "../redux/types/crmCallsTypes";
 import { nowDateTimeInputValue } from "./crmCallForm";
-import { parseDateTimeText } from "../common/dateText";
+import { parseDateTimeText } from "../appcarcass/modules/dateText";
 import CrmCallEdit from "./CrmCallEdit";
 
 const listUrl = "/crmCalls?answerTypeId=3";

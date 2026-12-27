@@ -35,7 +35,7 @@ import GroupStudentsTab from "./GroupStudentsTab";
 import GroupDayTimePlacesTab from "./GroupDayTimePlacesTab";
 import GroupLessonsGenerator from "../lessonGenerator/GroupLessonsGenerator";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 import { useGetGroupOrderFormLookupsQuery } from "../redux/api/groupOrdersApi";
 import { useIsGroupOrdersMode } from "../groupOrders/useIsGroupOrdersMode";
 import { newGroupOrderUrl } from "../groupOrders/groupOrdersMenu";

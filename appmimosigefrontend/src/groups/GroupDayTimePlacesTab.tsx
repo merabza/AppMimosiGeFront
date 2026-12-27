@@ -11,7 +11,7 @@ import {
     type IDayTimePlaceFormRow,
     newDayTimePlaceRow,
 } from "./groupForm";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 type GroupDayTimePlacesTabProps = {
     rows: IDayTimePlaceFormRow[];

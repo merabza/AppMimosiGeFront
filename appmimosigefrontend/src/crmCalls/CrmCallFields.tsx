@@ -4,8 +4,8 @@ import type { FC } from "react";
 import { Col, Form, Row } from "react-bootstrap";
 import type { ILookupItem } from "../redux/types/studentContractsTypes";
 import type { ICrmCallForm } from "./crmCallForm";
-import DateInput from "../common/DateInput";
-import DateTimeInput from "../common/DateTimeInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
+import DateTimeInput from "../appcarcass/editorParts/DateTimeInput";
 
 type CrmCallFieldsProps = {
     form: ICrmCallForm;

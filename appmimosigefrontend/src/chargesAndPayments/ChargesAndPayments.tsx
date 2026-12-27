@@ -29,7 +29,7 @@ import {
     type IStatementFilter,
 } from "./statementFilter";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 interface IGridState {
     offset: number;

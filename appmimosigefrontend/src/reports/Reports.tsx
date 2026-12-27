@@ -40,7 +40,7 @@ import {
 import { useGetAcademicYearsQuery } from "../redux/api/academicYearApi";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
 import "./reports.css";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 //პარამეტრები, რომლებსაც ჩამოსაშლელი სია სჭირდება
 const lookupParameters: ReportParameterName[] = ["teacherId", "courseId", "studentId"];

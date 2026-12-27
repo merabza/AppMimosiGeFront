@@ -32,7 +32,7 @@ import {
     useHasPaymentsRight,
 } from "./paymentsMenu";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 //Access-ის FrmPayments-ის სტრიქონი: მოსწავლის კონტრაქტი, თარიღი, თანხა, დოკუმენტი, ბანკი და (უფლებით) შემოწმება
 const PaymentEdit: FC = () => {

@@ -35,7 +35,7 @@ import {
     type IDepositsFilter,
 } from "./depositsFilter";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 //გადაანგარიშების შედეგი ერთ ხაზად
 function recountSummary(result: IBalancesRecount): string {

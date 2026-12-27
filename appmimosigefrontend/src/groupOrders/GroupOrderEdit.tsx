@@ -21,7 +21,7 @@ import {
 } from "../redux/api/groupOrdersApi";
 import { formatDate, todayDateInputValue } from "../studentContracts/dateFormat";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 import {
     groupOrderFormToRequest,
     groupOrderLookupsArgs,

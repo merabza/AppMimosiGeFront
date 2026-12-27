@@ -15,7 +15,7 @@ import {
 } from "../testUtils/workHoursTestStore";
 import type { IWorkHour } from "../redux/types/workHoursTypes";
 import { nowDateTimeInputValue } from "./workHourForm";
-import { parseDateTimeText } from "../common/dateText";
+import { parseDateTimeText } from "../appcarcass/modules/dateText";
 import WorkHourEdit from "./WorkHourEdit";
 
 const listUrl = "/workHours?teacherContractId=1";

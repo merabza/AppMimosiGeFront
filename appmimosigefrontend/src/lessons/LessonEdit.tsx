@@ -34,7 +34,7 @@ import {
     targetCell,
 } from "./lessonGridNavigation";
 import { lessonEditUrl, lessonsMenuKey, useHasLessonsRight } from "./lessonsMenu";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 type LessonField =
     | "lessonStatusId"

@@ -15,7 +15,7 @@ import {
     newStudentRow,
     selectStudentContract,
 } from "./groupForm";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 type GroupStudentsTabProps = {
     rows: IStudentFormRow[];

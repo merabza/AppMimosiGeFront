@@ -27,7 +27,7 @@ import {
     matchStepCaption,
     rowStatus,
 } from "./bankTransactionsLogic";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 const filterButtons: { mode: BankTransactionsFilterMode; caption: string }[] = [
     { mode: "", caption: "ყველა" },

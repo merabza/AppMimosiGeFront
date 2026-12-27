@@ -30,7 +30,7 @@ import {
 import { salaryEditUrl, salaryMenuKey, useHasSalaryRight } from "./salaryMenu";
 import SalaryParts from "./SalaryParts";
 import SalaryLines from "./SalaryLines";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 //Access-ის FrmSalary-ის ერთი უწყისი: თარიღები, მდგენელები, გამოთვლა, სტრიქონები და გადარიცხვის ფაილი
 const SalaryEdit: FC = () => {

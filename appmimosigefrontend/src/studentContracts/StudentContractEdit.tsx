@@ -35,7 +35,7 @@ import {
     useHasStudentContractsRight,
 } from "./studentContractsMenu";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 //თანხა ბაზაში 4 ათწილადამდე ინახება (money) და გადათვლაც ასეთ მნიშვნელობას იძლევა (48 / 9 = 5.3333), ამიტომ
 //თანხის ველის ნაბიჯი არ იზღუდება: "0.01"-ზე ბრაუზერი ასეთ ფორმას არ აგზავნიდა (D60)

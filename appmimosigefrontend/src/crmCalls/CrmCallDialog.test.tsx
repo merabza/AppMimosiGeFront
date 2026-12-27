@@ -13,7 +13,7 @@ import {
 } from "../testUtils/crmCallsTestStore";
 import type { ICrmCallsRowsData } from "../redux/types/crmCallsTypes";
 import { nowDateTimeInputValue } from "./crmCallForm";
-import { parseDateTimeText } from "../common/dateText";
+import { parseDateTimeText } from "../appcarcass/modules/dateText";
 import CrmCallDialog from "./CrmCallDialog";
 
 const contract = { studentContractId: 10, academicYearId: 11, name: "Alpha Ann / 6.001" };

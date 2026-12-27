@@ -33,7 +33,7 @@ import {
     luftToRequest,
     type IWorkHoursListFilter,
 } from "./workHoursListFilter";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 interface IGridState {
     offset: number;

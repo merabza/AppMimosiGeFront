@@ -11,7 +11,7 @@ import {
     newTeacherRow,
     selectTeacherContract,
 } from "./groupForm";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 type GroupTeachersTabProps = {
     rows: ITeacherFormRow[];

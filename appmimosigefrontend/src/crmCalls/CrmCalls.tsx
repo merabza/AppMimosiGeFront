@@ -28,7 +28,7 @@ import {
     type ICrmCallsListFilter,
 } from "./crmCallsListFilter";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
-import DateInput from "../common/DateInput";
+import DateInput from "../appcarcass/editorParts/DateInput";
 
 interface IGridState {
     offset: number;
