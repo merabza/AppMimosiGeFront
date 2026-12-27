@@ -15,7 +15,7 @@ import { toDateInputValue } from "../studentContracts/dateFormat";
 export const lessonSalaryPartTypeId = 1;
 const deductionCountPlaceId = 2;
 
-//ხელფასის თვე <input type="month">-ის მნიშვნელობით ("YYYY-MM"), თარიღები "YYYY-MM-DD"
+//ხელფასის თვე MonthInput-ის მნიშვნელობით ("YYYY-MM"), თარიღები "YYYY-MM-DD"
 export interface ISalaryHeaderForm {
     shSalaryMonth: string;
     shChargeDate: string;
@@ -25,11 +25,6 @@ export interface ISalaryHeaderForm {
 //ახალი უწყისი წინა თვის ხელფასია; თარიღებს თვის მიხედვით სერვერი იძლევა (useLazyGetSalaryDatesQuery)
 export function newSalaryHeaderForm(now: Date = new Date()): ISalaryHeaderForm {
     return { shSalaryMonth: previousMonthInputValue(now), shChargeDate: "", shTransferDate: "" };
-}
-
-//წლის აკრეფისას ველი შუალედურ თვეებსაც იძლევა ("0002-11", "0020-11"): მათზე თარიღები არ იკითხება
-export function isSalaryMonthTyped(month: string): boolean {
-    return /^20\d\d-\d\d$/.test(month);
 }
 
 //სერვერის თარიღები ფორმაში; თუ თვეზე ბრძანება არ მოქმედებს, ველები ცარიელია და ოპერატორი ავსებს
@@ -151,7 +146,7 @@ export function salaryLineTotals(lines: ISalaryLine[]): ISalaryLineTotals {
     };
 }
 
-//თვე <input type="month">-ით ("YYYY-MM"): დეკლარაციის (Access-ის ფორმის ნაგულისხმევი) და ახალი უწყისის წინა თვე
+//თვე MonthInput-ის მნიშვნელობით ("YYYY-MM"): დეკლარაციის (Access-ის ფორმის ნაგულისხმევი) და ახალი უწყისის წინა თვე
 export function previousMonthInputValue(now: Date = new Date()): string {
     const date = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     return `${date.getFullYear()}-${`${date.getMonth() + 1}`.padStart(2, "0")}`;

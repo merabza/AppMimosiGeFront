@@ -19,6 +19,7 @@ import {
     type FileReply,
 } from "../testUtils/salaryTestStore";
 import type { ISalaryDates, ISalaryHeader } from "../redux/types/salaryTypes";
+import { formatMonthText } from "../monthInput/monthText";
 import { previousMonthInputValue } from "./salaryForm";
 import SalaryEdit from "./SalaryEdit";
 
@@ -85,7 +86,7 @@ describe("SalaryEdit", () => {
             renderEditor("/salaryEdit");
 
             expect(await screen.findByText("ახალი უწყისი")).toBeInTheDocument();
-            expect(field("ხელფასის თვე")).toHaveValue(previousMonthInputValue());
+            expect(field("ხელფასის თვე")).toHaveValue(formatMonthText(previousMonthInputValue()));
             expect(await screen.findByText("თარიღები შეივსო ბრძანებით № 26.7")).toBeInTheDocument();
             expect(calls.filter((c) => c.url.includes("/dates?")).map((c) => c.url.split("?")[1])).toEqual([
                 `month=${previousMonthInputValue()}-01`,
@@ -165,7 +166,7 @@ describe("SalaryEdit", () => {
             renderEditor("/salaryEdit");
 
             expect(await screen.findByRole("alert")).toHaveClass("alert-danger");
-            expect(field("ხელფასის თვე")).toHaveValue(previousMonthInputValue());
+            expect(field("ხელფასის თვე")).toHaveValue(formatMonthText(previousMonthInputValue()));
             await waitFor(() => expect(button(/შექმნა/)).toBeEnabled());
         });
 
@@ -225,7 +226,7 @@ describe("SalaryEdit", () => {
             renderEditor("/salaryEdit/2");
 
             expect(await screen.findByText("ხელფასის უწყისი 05.10.2026")).toBeInTheDocument();
-            expect(field("ხელფასის თვე")).toHaveValue("2026-09");
+            expect(field("ხელფასის თვე")).toHaveValue("სექტემბერი 2026");
             expect(field("დარიცხვის თარიღი")).toHaveValue("05.10.2026");
             expect(field("გადარიცხვის თარიღი")).toHaveValue("04.10.2026");
             expect(tableRows(0)).toEqual([
@@ -288,10 +289,12 @@ describe("SalaryEdit", () => {
             await screen.findByText("ხელფასის უწყისი 05.10.2026");
             expect(calls.some((c) => c.url.includes("/dates?"))).toBe(false);
 
-            fireEvent.change(field("ხელფასის თვე"), { target: { value: "0002-11" } });
+            fireEvent.change(field("ხელფასის თვე"), { target: { value: "" } });
             expect(field("დარიცხვის თარიღი")).toHaveValue("");
             expect(calls.some((c) => c.url.includes("/dates?"))).toBe(false);
-            fireEvent.change(field("ხელფასის თვე"), { target: { value: "2026-11" } });
+            fireEvent.click(screen.getByRole("button", { name: "თვის არჩევა" }));
+            fireEvent.click(screen.getByRole("button", { name: "ნოემბერი" }));
+            expect(field("ხელფასის თვე")).toHaveValue("ნოემბერი 2026");
 
             await waitFor(() => expect(field("დარიცხვის თარიღი")).toHaveValue("05.12.2026"));
             expect(field("გადარიცხვის თარიღი")).toHaveValue("04.12.2026");

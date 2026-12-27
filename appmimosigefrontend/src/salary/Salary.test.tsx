@@ -13,6 +13,7 @@ import {
     salaryHeaderRow,
     type FileReply,
 } from "../testUtils/salaryTestStore";
+import { formatMonthText } from "../monthInput/monthText";
 import { previousMonthInputValue } from "./salaryForm";
 import Salary from "./Salary";
 
@@ -92,7 +93,7 @@ describe("Salary", () => {
         renderList();
         await screen.findByText("05.10.2026");
 
-        expect(monthInput()).toHaveValue(previousMonthInputValue());
+        expect(monthInput()).toHaveValue(formatMonthText(previousMonthInputValue()));
         fireEvent.change(monthInput(), { target: { value: "2026-09" } });
         fireEvent.click(declarationButton());
 
@@ -127,6 +128,21 @@ describe("Salary", () => {
         expect(declarationButton().parentElement!.textContent).toBe(
             `${declarationButton().textContent} ${declarationXmlButton().textContent}`
         );
+    });
+
+    // the field keeps the last complete month, so without the check the XML of another month would be downloaded
+    it("downloads nothing while the typed month is unreadable", async () => {
+        const calls = mockFetch(() => ({ status: 200, body: [] }));
+        renderList();
+        await screen.findByText("უწყისები არ არის");
+
+        fireEvent.change(monthInput(), { target: { value: "ნოემბერი 20" } });
+        fireEvent.click(declarationXmlButton());
+        fireEvent.click(declarationButton());
+        await new Promise((resolve) => setTimeout(resolve, 20));
+
+        expect(monthInput()).toBeInvalid();
+        expect(calls).toHaveLength(1);
     });
 
     it("cannot download without a month", async () => {

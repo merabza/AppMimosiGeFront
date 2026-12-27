@@ -23,7 +23,6 @@ import {
 import type { ISalaryCountResult, ISalaryDates } from "../redux/types/salaryTypes";
 import { formatDate } from "../studentContracts/dateFormat";
 import {
-    isSalaryMonthTyped,
     newSalaryHeaderForm,
     salaryHeaderFormToRequest,
     salaryHeaderToForm,
@@ -34,6 +33,7 @@ import { salaryEditUrl, salaryMenuKey, useHasSalaryRight } from "./salaryMenu";
 import SalaryParts from "./SalaryParts";
 import SalaryLines from "./SalaryLines";
 import DateInput from "../appcarcass/editorParts/DateInput";
+import MonthInput from "../monthInput/MonthInput";
 
 //Access-ის FrmSalary-ის ერთი უწყისი: ხელფასის თვე და თარიღები, მდგენელები, გამოთვლა, სტრიქონები და გადარიცხვის ფაილი
 const SalaryEdit: FC = () => {
@@ -146,7 +146,7 @@ const SalaryEdit: FC = () => {
     function changeMonth(month: string) {
         setForm((f) => (f ? { ...f, shSalaryMonth: month, shChargeDate: "", shTransferDate: "" } : f));
         dispatch(clearAlert(EAlertKind.ApiMutation));
-        if (isSalaryMonthTyped(month)) void fillDates(month);
+        if (month !== "") void fillDates(month);
     }
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -224,12 +224,11 @@ const SalaryEdit: FC = () => {
                     <Col sm="3">
                         <Form.Group className="mb-2">
                             <Form.Label htmlFor="shSalaryMonth">ხელფასის თვე</Form.Label>
-                            <Form.Control
+                            <MonthInput
                                 id="shSalaryMonth"
-                                type="month"
                                 required
                                 value={form.shSalaryMonth}
-                                onChange={(e) => changeMonth(e.target.value)}
+                                onChange={changeMonth}
                             />
                         </Form.Group>
                     </Col>

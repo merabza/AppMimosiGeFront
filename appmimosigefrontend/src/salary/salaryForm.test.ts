@@ -11,7 +11,6 @@ import {
     isDeductionType,
     isPartAmountInvalid,
     isPartCalculated,
-    isSalaryMonthTyped,
     lessonSalaryPartTypeId,
     manualPartTypes,
     monthToRequest,
@@ -52,17 +51,6 @@ describe("salaryForm", () => {
             shChargeDate: "",
             shTransferDate: "",
         });
-    });
-
-    it.each([
-        ["2026-11", true],
-        ["0002-11", false],
-        ["0202-11", false],
-        ["12026-11", false],
-        ["2026-111", false],
-        ["", false],
-    ])("month %s is typed to the end: %s", (month, typed) => {
-        expect(isSalaryMonthTyped(month)).toBe(typed);
     });
 
     it("the header form keeps the month and the dates only", () => {

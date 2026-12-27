@@ -4,23 +4,10 @@ import type {
     IGroupOrderPrint,
     IGroupOrderPrintDayTimePlace,
 } from "../redux/types/groupOrdersTypes";
+import { monthNames } from "../monthInput/monthNames";
 import { GroupOrderType, groupOrderTypeName } from "./groupOrderTypes";
 
-//თვეები სახელობითში („19 ნოემბერი“) და „-დან“ ფორმით („1 დეკემბრიდან“)
-const monthNames = [
-    "იანვარი",
-    "თებერვალი",
-    "მარტი",
-    "აპრილი",
-    "მაისი",
-    "ივნისი",
-    "ივლისი",
-    "აგვისტო",
-    "სექტემბერი",
-    "ოქტომბერი",
-    "ნოემბერი",
-    "დეკემბერი",
-];
+//თვეები „-დან“ ფორმით („1 დეკემბრიდან“); სახელობითი („19 ნოემბერი“) monthNames-შია
 const monthNamesFrom = [
     "იანვრიდან",
     "თებერვლიდან",

@@ -15,6 +15,7 @@ import {
     useGetSalaryHeadersQuery,
 } from "../redux/api/salaryApi";
 import { formatDate } from "../studentContracts/dateFormat";
+import MonthInput from "../monthInput/MonthInput";
 import { formatMoney, formatMonth, previousMonthInputValue } from "./salaryForm";
 import { salaryEditUrl, useHasSalaryRight } from "./salaryMenu";
 
@@ -107,13 +108,7 @@ const Salary: FC = () => {
                     <Col sm="3">
                         <Form.Group>
                             <Form.Label htmlFor="declarationMonth">დეკლარაციის თვე</Form.Label>
-                            <Form.Control
-                                id="declarationMonth"
-                                type="month"
-                                required
-                                value={month}
-                                onChange={(e) => setMonth(e.target.value)}
-                            />
+                            <MonthInput id="declarationMonth" required value={month} onChange={setMonth} />
                         </Form.Group>
                     </Col>
                     <Col sm="9">
@@ -124,7 +119,10 @@ const Salary: FC = () => {
                         <Button
                             type="button"
                             disabled={downloading || month === ""}
-                            onClick={() => download(downloadDeclarationXml)}
+                            onClick={(e) => {
+                                //submit არ არის, ამიტომ არასწორად აკრეფილ თვეს თვითონ ამოწმებს
+                                if (e.currentTarget.form?.reportValidity()) void download(downloadDeclarationXml);
+                            }}
                         >
                             <FontAwesomeIcon icon="file-export" /> დეკლარაციის ფაილის მომზადება XML
                             {downloadingXml && <Spinner size="sm" animation="border" />}
