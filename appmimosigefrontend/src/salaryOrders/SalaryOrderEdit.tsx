@@ -39,7 +39,8 @@ import {
     salaryOrdersMenuKey,
     useHasSalaryOrdersRight,
 } from "./salaryOrdersMenu";
-import { SalaryOrderType } from "./salaryOrderType";
+import { SalaryOrderType, salaryOrderTitle } from "./salaryOrderType";
+import TuitionOrderFields from "./TuitionOrderFields";
 import WeekDaysGroup from "./WeekDaysGroup";
 
 const amountFields: { field: SalaryAmountField; label: string }[] = [
@@ -119,8 +120,9 @@ const RemovalAssignment: FC<RemovalProps> = ({ form, lookups, removalOrderId, on
     </Form.Group>
 );
 
-//ხელფასის ბრძანება (D223): ახალი /salaryOrderEdit?orderType=1|2, შენახული /salaryOrderEdit/:orderId. ჩაკეტილი
-//(D230) და მოხსნილი დანიშვნა მხოლოდ იკითხება
+//ხელფასის ბრძანება (D223): ახალი /salaryOrderEdit?orderType=1|2|3, შენახული /salaryOrderEdit/:orderId.
+//ჩაკეტილი (D230) და მოხსნილი დანიშვნა მხოლოდ იკითხება; სწავლის საფასურის ჩაკეტილ ბრძანებას (AppMimosiGe#14)
+//დასრულების თარიღი მაინც ეცვლება
 const SalaryOrderEdit: FC = () => {
     const { orderId: orderIdParam } = useParams<{ orderId: string }>();
     const orderId = orderIdParam ? Number(orderIdParam) : undefined;
@@ -179,6 +181,7 @@ const SalaryOrderEdit: FC = () => {
 
     if (!lookups || !form || formKey !== currentKey) return <Loading />;
 
+    const isTuition = form.orderType === SalaryOrderType.TuitionDeduction;
     const isAssignment = form.orderType === SalaryOrderType.Assignment;
     const employee = lookups.employees.find((e) => String(e.id) === form.teacherContractId);
     const pensionScheme = employee ? employee.pensionScheme : null;
@@ -186,8 +189,9 @@ const SalaryOrderEdit: FC = () => {
     const locked = saved && order.isLocked;
     const removed = saved && order.removalOrderId !== null;
     const readOnly = locked || removed;
+    const canSave = !readOnly || (isTuition && locked);
     const saving = creating || updating;
-    const title = isAssignment ? "ხელფასის დანიშვნის ბრძანება" : "ხელფასის მოხსნის ბრძანება";
+    const title = salaryOrderTitle(form.orderType);
 
     const setField = <K extends keyof ISalaryOrderForm>(field: K, value: ISalaryOrderForm[K]) =>
         setForm((f) => (f ? { ...f, [field]: value } : f));
@@ -210,7 +214,7 @@ const SalaryOrderEdit: FC = () => {
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        if (!form || readOnly || !isSalaryOrderFormComplete(form)) return;
+        if (!form || !canSave || !isSalaryOrderFormComplete(form)) return;
         dispatch(clearAlert(EAlertKind.ApiMutation));
         const request = salaryOrderFormToRequest(form);
         try {
@@ -264,7 +268,9 @@ const SalaryOrderEdit: FC = () => {
 
                 {locked && (
                     <Alert variant="info">
-                        ამ ბრძანებით დათვლილი ხელფასი უკვე გაცემულია: ბრძანება აღარ იცვლება და აღარ იშლება
+                        {isTuition
+                            ? "ამ ბრძანებით დათვლილი ხელფასი უკვე გაცემულია: ბრძანება აღარ იშლება და მხოლოდ დასრულების თარიღი ეცვლება"
+                            : "ამ ბრძანებით დათვლილი ხელფასი უკვე გაცემულია: ბრძანება აღარ იცვლება და აღარ იშლება"}
                     </Alert>
                 )}
                 {removed && !locked && (
@@ -273,8 +279,16 @@ const SalaryOrderEdit: FC = () => {
                     </Alert>
                 )}
 
-                <fieldset disabled={readOnly}>
-                    {isAssignment ? (
+                {isTuition && (
+                    <TuitionOrderFields
+                        form={form}
+                        lookups={lookups}
+                        locked={locked}
+                        onChange={(changes) => setForm((f) => (f ? { ...f, ...changes } : f))}
+                    />
+                )}
+                <fieldset disabled={readOnly} hidden={isTuition}>
+                    {isTuition ? null : isAssignment ? (
                         <>
                             <Row>
                                 <Col sm="5">
@@ -372,7 +386,7 @@ const SalaryOrderEdit: FC = () => {
                     <Button variant="secondary" className="me-2" onClick={() => navigate(`/${salaryOrdersMenuKey}`)}>
                         <FontAwesomeIcon icon="window-close" /> დახურვა
                     </Button>
-                    {!readOnly && (
+                    {canSave && (
                         <Button type="submit" disabled={saving || !isSalaryOrderFormComplete(form)}>
                             <FontAwesomeIcon icon="save" />
                             {orderId === undefined ? " შექმნა" : " შენახვა"}

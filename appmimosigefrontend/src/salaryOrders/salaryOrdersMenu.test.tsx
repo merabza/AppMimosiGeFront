@@ -42,7 +42,8 @@ describe("salaryOrdersMenu", () => {
     it.each([
         ["orderType=1", 1],
         ["orderType=2", 2],
-        ["orderType=3", null],
+        ["orderType=3", 3],
+        ["orderType=4", null],
         ["orderType=0", null],
         ["orderType=abc", null],
         ["", null],

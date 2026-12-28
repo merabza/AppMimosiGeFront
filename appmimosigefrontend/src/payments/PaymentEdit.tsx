@@ -97,7 +97,9 @@ const PaymentEdit: FC = () => {
     if (!lookups || !form || formKey !== currentKey) return <Loading />;
 
     //შემოწმებულ გადახდას უფლების გარეშე მხოლოდ ნახვა შეიძლება (D77)
-    const readOnly = payment?.checked === true && !canCheck;
+    //ხელფასიდან დაკავებულს უწყისის გამოთვლა მართავს (AppMimosiGe#14)
+    const fromSalary = payment?.fromSalary === true;
+    const readOnly = fromSalary || (payment?.checked === true && !canCheck);
     const saving = creating || updating;
 
     const setField = <K extends keyof IPaymentForm>(
@@ -157,7 +159,13 @@ const PaymentEdit: FC = () => {
                 </Col>
             </Row>
 
-            {readOnly && (
+            {fromSalary && (
+                <Alert variant="info">
+                    გადახდა ხელფასიდან დააკავა უწყისის გამოთვლამ: ხელით ვერ შეიცვლება და ვერ წაიშლება. შემოწმების
+                    ნიშანი გადახდების სიიდან იცვლება
+                </Alert>
+            )}
+            {readOnly && !fromSalary && (
                 <Alert variant="info">
                     გადახდა შემოწმებულია: მის შეცვლას ან წაშლას მხოლოდ გადახდების
                     შემოწმების უფლების მქონე როლი შეძლებს

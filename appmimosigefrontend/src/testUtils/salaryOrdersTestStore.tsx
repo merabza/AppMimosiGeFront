@@ -19,6 +19,7 @@ import type {
     ISalaryOrderFormLookups,
     ISalaryOrderPrint,
     ISalaryOrderRow,
+    ISalaryOrderTuition,
 } from "../redux/types/salaryOrdersTypes";
 import LocationProbe, { BackButton } from "./LocationProbe";
 import { mainMenu, type MenuState } from "./studentContractsTestStore";
@@ -132,7 +133,39 @@ export const salaryOrderLookups: ISalaryOrderFormLookups = {
             removalOrderId: 9,
         },
     ],
+    students: [
+        { id: 60, name: "Delta Dea / S6.01", academicYearId: 11, academicYearName: "2026-2027" },
+        { id: 61, name: "Omega Oto / S6.02", academicYearId: 11, academicYearName: "2026-2027" },
+        { id: 50, name: "Delta Dea / S5.01", academicYearId: 10, academicYearName: "2025-2026" },
+    ],
 };
+
+// order 30: the tuition of student contract 60 is withheld from employee 1, the center funds half of it
+export const tuition: ISalaryOrderTuition = {
+    studentContractId: 60,
+    studentName: "Delta Dea",
+    contractNumber: "S6.01",
+    academicYearId: 11,
+    academicYearName: "2026-2027",
+    fundingPercent: 50,
+    endDate: null,
+};
+
+export function tuitionOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrder {
+    return salaryOrderData({
+        id: 30,
+        orderType: 3,
+        number: "26.30",
+        salaryPartTypeId: null,
+        grossAmount: null,
+        pension2: null,
+        incomeTax: null,
+        netAmount: null,
+        workingWeekDayIds: [],
+        tuition,
+        ...changes,
+    });
+}
 
 export function salaryOrderRow(changes: Partial<ISalaryOrderRow> = {}): ISalaryOrderRow {
     return {
@@ -152,6 +185,7 @@ export function salaryOrderRow(changes: Partial<ISalaryOrderRow> = {}): ISalaryO
         removalNumber: null,
         removalDate: null,
         isLocked: false,
+        tuition: null,
         ...changes,
     };
 }
@@ -174,6 +208,7 @@ export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrd
         workingWeekDayIds: [1, 3, 6],
         removalOrderId: null,
         isLocked: false,
+        tuition: null,
         ...changes,
     };
 }
@@ -232,6 +267,7 @@ export function salaryOrderPrintData(changes: Partial<ISalaryOrderPrint> = {}): 
         assignmentNumber: null,
         assignmentIssueDate: null,
         assignmentOrderDate: null,
+        tuition: null,
         ...changes,
     };
 }

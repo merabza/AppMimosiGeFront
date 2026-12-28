@@ -1,12 +1,13 @@
 //salaryOrderPrintText.ts
 
-import { georgianDateFrom } from "../groupOrders/groupOrderPrintText";
-import type { ISalaryOrderPrint } from "../redux/types/salaryOrdersTypes";
+import { georgianDate, georgianDateFrom } from "../groupOrders/groupOrderPrintText";
+import type { ISalaryOrderPrint, ISalaryOrderTuition } from "../redux/types/salaryOrdersTypes";
 import { netBaseOfGross } from "./salaryOrderAmounts";
 import { SalaryOrderType } from "./salaryOrderType";
 import { weekDayNames } from "./weekDays";
 
 export function salaryOrderPrintTitle(orderType: number): string {
+    if (orderType === SalaryOrderType.TuitionDeduction) return "სწავლის საფასურის ხელფასიდან დაკავების შესახებ";
     return orderType === SalaryOrderType.Removal ? "ხელფასის მოხსნის შესახებ" : "ხელფასის დანიშვნის შესახებ";
 }
 
@@ -14,9 +15,21 @@ export function salaryOrderPrintTitle(orderType: number): string {
 //სახელი წინადადებაში არ ჩანს (ბრუნვის გარეშე), ის ქვემოთ, ველებშია
 export function salaryOrderPrintIntro(print: ISalaryOrderPrint): string {
     const from = georgianDateFrom(print.orderDate);
+    if (print.orderType === SalaryOrderType.TuitionDeduction)
+        return `${from} თანამშრომლის ხელფასიდან დაკავდეს მოსწავლის სწავლის საფასური:`;
     return print.orderType === SalaryOrderType.Removal
         ? `${from} მოეხსნას ბრძანებით № ${print.assignmentNumber ?? ""} დანიშნული ყოველთვიური ხელფასი:`
         : `${from} დაენიშნოს ყოველთვიური ხელფასი:`;
+}
+
+//სწავლის საფასურის დაკავება (AppMimosiGe#14)
+function tuitionFields(tuition: ISalaryOrderTuition): [string, string][] {
+    return [
+        ["მოსწავლე", `${tuition.studentName} (კონტრაქტი № ${tuition.contractNumber})`],
+        ["სასწავლო წელი", tuition.academicYearName],
+        ["ცენტრის დაფინანსება", `საფასურის ${tuition.fundingPercent}%`],
+        ["დასრულება", tuition.endDate === null ? "სასწავლო წლის ბოლოს" : georgianDate(tuition.endDate)],
+    ];
 }
 
 function lari(value: number): string {
@@ -26,8 +39,13 @@ function lari(value: number): string {
 //ველები: თანამშრომელი, ხელფასის სახე და თანხები (მოხსნისას მოსახსნელი დანიშვნისა). „თანხა“, როგორც რედაქტორში,
 //დარიცხულის ოთხი მეხუთედია. სამუშაო დღეები მოხსნას და დღეების შემოღებამდე გამოცემულ დანიშვნას არ აქვს
 export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, string][] {
+    const employee: [string, string] = [
+        "თანამშრომელი",
+        `${print.employeeName} (კონტრაქტი № ${print.contractNumber})`,
+    ];
+    if (print.tuition !== null) return [employee, ...tuitionFields(print.tuition)];
     const fields: [string, string][] = [
-        ["თანამშრომელი", `${print.employeeName} (კონტრაქტი № ${print.contractNumber})`],
+        employee,
         ["ხელფასის სახე", print.salaryPartTypeName],
         ["დარიცხული", lari(print.grossAmount)],
         ["თანხა", lari(netBaseOfGross(print.grossAmount))],

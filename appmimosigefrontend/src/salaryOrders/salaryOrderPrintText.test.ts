@@ -1,7 +1,7 @@
 //salaryOrderPrintText.test.ts
 
 import { describe, expect, it } from "vitest";
-import { salaryOrderPrintData } from "../testUtils/salaryOrdersTestStore";
+import { salaryOrderPrintData, tuition } from "../testUtils/salaryOrdersTestStore";
 import {
     salaryOrderPrintFields,
     salaryOrderPrintIntro,
@@ -26,6 +26,25 @@ describe("salaryOrderPrintText", () => {
         expect(salaryOrderPrintTitle(2)).toBe("ხელფასის მოხსნის შესახებ");
         expect(salaryOrderTypeName(1)).toBe("დანიშვნა");
         expect(salaryOrderTypeName(2)).toBe("მოხსნა");
+        expect(salaryOrderPrintTitle(3)).toBe("სწავლის საფასურის ხელფასიდან დაკავების შესახებ");
+        expect(salaryOrderTypeName(3)).toBe("სწავლის საფასური");
+    });
+
+    it("withholds the tuition of the student with the center's share", () => {
+        const print = salaryOrderPrintData({ orderType: 3, tuition: { ...tuition, studentName: "Dea Delta" } });
+
+        expect(salaryOrderPrintIntro(print)).toBe(
+            "2026 წლის 1 დეკემბრიდან თანამშრომლის ხელფასიდან დაკავდეს მოსწავლის სწავლის საფასური:"
+        );
+        expect(salaryOrderPrintFields(print)).toEqual([
+            ["თანამშრომელი", "Ann Alpha (კონტრაქტი № T3.01)"],
+            ["მოსწავლე", "Dea Delta (კონტრაქტი № S6.01)"],
+            ["სასწავლო წელი", "2026-2027"],
+            ["ცენტრის დაფინანსება", "საფასურის 50%"],
+            ["დასრულება", "სასწავლო წლის ბოლოს"],
+        ]);
+        const ended = salaryOrderPrintData({ orderType: 3, tuition: { ...tuition, endDate: "2027-05-31T00:00:00" } });
+        expect(salaryOrderPrintFields(ended)[4]).toEqual(["დასრულება", "2027 წლის 31 მაისი"]);
     });
 
     it("assigns from the order date", () => {

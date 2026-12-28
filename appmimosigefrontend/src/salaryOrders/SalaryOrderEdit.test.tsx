@@ -11,6 +11,7 @@ import {
     renderSalaryOrdersOnRoute,
     salaryOrderData,
     salaryOrderLookups,
+    tuitionOrderData,
 } from "../testUtils/salaryOrdersTestStore";
 import SalaryOrderEdit from "./SalaryOrderEdit";
 
@@ -291,6 +292,109 @@ describe("SalaryOrderEdit", () => {
         });
     });
 
+    //AppMimosiGe#14
+    describe("a tuition order", () => {
+        const student = () => field("მოსწავლე (კონტრაქტი)");
+
+        it("offers every employee and creates the order with the chosen student", async () => {
+            const calls = serve();
+            renderEditor("/salaryOrderEdit?orderType=3");
+            expect(
+                await screen.findByText("ახალი სწავლის საფასურის ხელფასიდან დაკავების ბრძანება")
+            ).toBeInTheDocument();
+            expect(optionValues("თანამშრომელი")).toEqual(["", "1", "5", "7"]);
+            expect(screen.queryByLabelText("დარიცხული")).not.toBeInTheDocument();
+            expect(button(/შექმნა/)).toBeDisabled();
+
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "7" } });
+            fireEvent.focus(student());
+            fireEvent.change(student(), { target: { value: "delta" } });
+            fireEvent.mouseDown(await screen.findByText("Delta Dea / S6.01"));
+            fireEvent.change(field("გააქტიურების თარიღი"), { target: { value: "2026-12-01" } });
+            fireEvent.change(field("დაფინანსების პროცენტი"), { target: { value: "101" } });
+            expect(screen.getByText("0-დან 100-მდე, არაუმეტეს 2 ათწილადით")).toBeInTheDocument();
+            expect(button(/შექმნა/)).toBeDisabled();
+            fireEvent.change(field("დაფინანსების პროცენტი"), { target: { value: "50" } });
+            fireEvent.click(button(/შექმნა/));
+
+            await waitFor(() => expect(location()).toBe("/salaryOrderEdit/15"));
+            expect(changes(calls)).toEqual([
+                [
+                    "POST",
+                    "/salaryorders",
+                    {
+                        orderType: 3,
+                        orderDate: "2026-12-01",
+                        teacherContractId: 7,
+                        salaryPartTypeId: null,
+                        grossAmount: null,
+                        workingWeekDayIds: null,
+                        assignmentOrderId: null,
+                        studentContractId: 60,
+                        fundingPercent: 50,
+                        endDate: null,
+                    },
+                ],
+            ]);
+        });
+
+        it("clears the student when another year is chosen", async () => {
+            serve(tuitionOrderData());
+            renderEditor("/salaryOrderEdit/30");
+            await screen.findByText("სწავლის საფასურის ხელფასიდან დაკავების ბრძანება № 26.30");
+            expect(student().value).toBe("Delta Dea / S6.01");
+
+            fireEvent.change(field("მოსწავლე (კონტრაქტი): სასწავლო წელი"), { target: { value: "10" } });
+
+            expect(student().value).toBe("");
+            expect(button(/შენახვა/)).toBeDisabled();
+        });
+
+        it("explains a wrong percent and accepts a valid or an empty one without the message", async () => {
+            const wrongPercent = "0-დან 100-მდე, არაუმეტეს 2 ათწილადით";
+            serve(tuitionOrderData());
+            renderEditor("/salaryOrderEdit/30");
+            await screen.findByText("სწავლის საფასურის ხელფასიდან დაკავების ბრძანება № 26.30");
+            expect(screen.queryByText(wrongPercent)).not.toBeInTheDocument();
+
+            fireEvent.change(field("დაფინანსების პროცენტი"), { target: { value: "101" } });
+            expect(screen.getByText(wrongPercent)).toBeInTheDocument();
+            expect(button(/შენახვა/)).toBeDisabled();
+
+            fireEvent.change(field("დაფინანსების პროცენტი"), { target: { value: "" } });
+            expect(screen.queryByText(wrongPercent)).not.toBeInTheDocument();
+            expect(button(/შენახვა/)).toBeDisabled();
+        });
+
+        it("opens without any student contract", async () => {
+            mockFetch(() => ({ status: 200, body: { ...salaryOrderLookups, students: [] } }));
+            renderEditor("/salaryOrderEdit?orderType=3");
+
+            expect(
+                await screen.findByText("ახალი სწავლის საფასურის ხელფასიდან დაკავების ბრძანება")
+            ).toBeInTheDocument();
+            expect(field("მოსწავლე (კონტრაქტი): სასწავლო წელი").value).toBe("");
+        });
+
+        //გაცემული ხელფასის ბრძანებას მხოლოდ დასრულების თარიღი ეცვლება
+        it("lets a locked order get only its end date", async () => {
+            const calls = serve(tuitionOrderData({ isLocked: true }), () => ({ status: 200 }));
+            renderEditor("/salaryOrderEdit/30");
+            await screen.findByText("სწავლის საფასურის ხელფასიდან დაკავების ბრძანება № 26.30");
+
+            expect(screen.getByText(/მხოლოდ დასრულების თარიღი ეცვლება/)).toBeInTheDocument();
+            for (const label of ["თანამშრომელი", "გააქტიურების თარიღი", "დაფინანსების პროცენტი"])
+                expect(field(label)).toBeDisabled();
+            expect(student()).toBeDisabled();
+            expect(screen.queryByRole("button", { name: /წაშლა/ })).not.toBeInTheDocument();
+            fireEvent.change(field("დასრულების თარიღი"), { target: { value: "2027-05-31" } });
+            fireEvent.click(button(/შენახვა/));
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0][2]).toMatchObject({ studentContractId: 60, fundingPercent: 50, endDate: "2027-05-31" });
+        });
+    });
+
     it("refuses an unknown order type in the address", async () => {
         serve();
         renderEditor("/salaryOrderEdit?orderType=5");
@@ -420,6 +524,22 @@ describe("SalaryOrderEdit", () => {
             ).toBeInTheDocument();
             expect(field("დარიცხული").matches(":disabled")).toBe(true);
             expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
+        });
+
+        it("mentions only the paid salary when the assignment also has a removal", async () => {
+            serve(salaryOrderData({ removalOrderId: 14, isLocked: true }));
+            renderEditor("/salaryOrderEdit/12");
+
+            expect(await screen.findByText(/ბრძანება აღარ იცვლება და აღარ იშლება/)).toBeInTheDocument();
+            expect(screen.queryByText(/დანიშვნას მოხსნის ბრძანება აქვს/)).not.toBeInTheDocument();
+        });
+
+        it("does not mention a removal when there is none", async () => {
+            serve();
+            renderEditor("/salaryOrderEdit/12");
+            await screen.findByText("ხელფასის დანიშვნის ბრძანება № 26.12");
+
+            expect(screen.queryByText(/დანიშვნას მოხსნის ბრძანება აქვს/)).not.toBeInTheDocument();
         });
 
         it("offers a removal its own assignment next to the free ones", async () => {

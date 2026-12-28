@@ -44,20 +44,23 @@ const SalaryOrders: FC = () => {
     return (
         <div>
             <Row className="mb-2">
-                <Col sm="6">
+                <Col sm="4">
                     <h5>ხელფასის ბრძანებები</h5>
                 </Col>
-                <Col sm="6" className="text-end">
-                    <Link to={newSalaryOrderUrl(SalaryOrderType.Assignment)} className="btn btn-primary me-2">
+                <Col sm="8" className="d-flex flex-wrap justify-content-end gap-2">
+                    <Link to={newSalaryOrderUrl(SalaryOrderType.Assignment)} className="btn btn-primary">
                         <FontAwesomeIcon icon="plus" /> ახალი დანიშვნა
                     </Link>
                     <Link to={newSalaryOrderUrl(SalaryOrderType.Removal)} className="btn btn-outline-primary">
                         <FontAwesomeIcon icon="plus" /> ახალი მოხსნა
                     </Link>
+                    <Link to={newSalaryOrderUrl(SalaryOrderType.TuitionDeduction)} className="btn btn-outline-primary">
+                        <FontAwesomeIcon icon="plus" /> სწავლის საფასური
+                    </Link>
                 </Col>
             </Row>
 
-            <Table striped bordered hover size="sm">
+            <Table striped bordered hover responsive size="sm">
                 <thead>
                     <tr>
                         <th>№</th>
@@ -68,7 +71,8 @@ const SalaryOrders: FC = () => {
                         <th>ხელფასის სახე</th>
                         <th className="text-end">დარიცხული</th>
                         <th className="text-end">ხელზე ასაღები</th>
-                        <th>შენიშვნა</th>
+                        {/* სწავლის საფასურის შენიშვნა გრძელია: ვიწრო ეკრანზე სვეტი ძალიან არ უნდა შევიწროვდეს */}
+                        <th style={{ minWidth: "16rem" }}>შენიშვნა</th>
                     </tr>
                 </thead>
                 <tbody>

@@ -310,6 +310,15 @@ const SalaryEdit: FC = () => {
                             გამოითვალა: {countResult.linesCount} სტრიქონი, ჩატარებული გაკვეთილების{" "}
                             {countResult.lessonPartsCount} მდგენელი, ბრძანებით დანიშნული ხელფასის{" "}
                             {countResult.orderPartsCount} მდგენელი, {countResult.detailsCount} დეტალი
+                            {countResult.tuitionDeductionsCount > 0 &&
+                                `, ხელფასიდან დაკავებული სწავლის საფასური: ${countResult.tuitionDeductionsCount}`}
+                        </Alert>
+                    )}
+                    {/* ხელით ჩაწერილი გამოქვითვა შეიძლება იგივე საფასური იყოს (AppMimosiGe#14) */}
+                    {countResult && countResult.manualDeductionEmployees.length > 0 && (
+                        <Alert variant="warning">
+                            ამ თანამშრომლებს სწავლის საფასურის ბრძანებაც აქვთ და ხელით ჩაწერილი გამოქვითვაც. შეამოწმეთ,
+                            საფასური ორჯერ ხომ არ არის დაკავებული: {countResult.manualDeductionEmployees.join("; ")}
                         </Alert>
                     )}
                 </>
@@ -341,7 +350,7 @@ const SalaryEdit: FC = () => {
                 title="გამოთვლა"
                 text={
                     header && header.lines.length > 0
-                        ? "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი და ბრძანებით დანიშნული ხელფასი " +
+                        ? "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი, ბრძანებით დანიშნული ხელფასი და დაკავებული სწავლის საფასური " +
                           "წაიშლება და თავიდან დაითვლება (ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
                         : "უწყისი გამოითვლება. გავაგრძელო?"
                 }

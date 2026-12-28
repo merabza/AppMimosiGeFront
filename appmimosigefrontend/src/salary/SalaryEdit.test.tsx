@@ -345,7 +345,14 @@ describe("SalaryEdit", () => {
         it("asks before replacing the lines and shows the result", async () => {
             const calls = serve(salaryHeaderData(), () => ({
                 status: 200,
-                body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15, orderPartsCount: 2 },
+                body: {
+                    lessonPartsCount: 6,
+                    linesCount: 7,
+                    detailsCount: 15,
+                    orderPartsCount: 2,
+                    tuitionDeductionsCount: 0,
+                    manualDeductionEmployees: [],
+                },
             }));
             renderEditor("/salaryEdit/2");
             await screen.findByText("ხელფასის უწყისი 05.10.2026");
@@ -353,7 +360,7 @@ describe("SalaryEdit", () => {
             fireEvent.click(button(/გამოთვლა/));
             expect(
                 await screen.findByText(
-                    "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი და ბრძანებით დანიშნული ხელფასი " +
+                    "უწყისის სტრიქონები, ჩატარებული გაკვეთილების ხელფასი, ბრძანებით დანიშნული ხელფასი და დაკავებული სწავლის საფასური " +
                         "წაიშლება და თავიდან დაითვლება (ხელით შეტანილი მდგენელები რჩება). გავაგრძელო?"
                 )
             ).toBeInTheDocument();
@@ -363,7 +370,32 @@ describe("SalaryEdit", () => {
                 "გამოითვალა: 7 სტრიქონი, ჩატარებული გაკვეთილების 6 მდგენელი, ბრძანებით დანიშნული ხელფასის 2 " +
                     "მდგენელი, 15 დეტალი"
             );
+            expect(screen.queryByText(/დაკავებული სწავლის საფასური:/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/ხომ არ არის დაკავებული/)).not.toBeInTheDocument();
             expect(changes(calls)).toEqual([["POST", "/salary/2/count", undefined]]);
+        });
+
+        //AppMimosiGe#14
+        it("shows the withheld tuitions and warns about manual deductions of the same employees", async () => {
+            serve(salaryHeaderData(), () => ({
+                status: 200,
+                body: {
+                    lessonPartsCount: 6,
+                    linesCount: 7,
+                    detailsCount: 15,
+                    orderPartsCount: 2,
+                    tuitionDeductionsCount: 3,
+                    manualDeductionEmployees: ["Alpha Ann / T1", "Beta Bob / T2"],
+                },
+            }));
+            renderEditor("/salaryEdit/2");
+            await screen.findByText("ხელფასის უწყისი 05.10.2026");
+
+            fireEvent.click(button(/გამოთვლა/));
+            await confirm();
+
+            expect(await screen.findByText(/დაკავებული სწავლის საფასური: 3/)).toBeInTheDocument();
+            expect(screen.getByText(/ხომ არ არის დაკავებული: Alpha Ann \/ T1; Beta Bob \/ T2/)).toBeInTheDocument();
         });
 
         it("asks plainly when nothing is calculated yet", async () => {
@@ -512,7 +544,7 @@ describe("SalaryEdit", () => {
             text: JSON.stringify({ title: "SalaryHeaderNotFound", detail: "refused", status: 404 }),
             headers: json,
         };
-        const counted: FetchReply = { status: 200, body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15 } };
+        const counted: FetchReply = { status: 200, body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15, tuitionDeductionsCount: 0, manualDeductionEmployees: [] } };
         const headerThree = salaryHeaderData({
             shId: 3,
             shChargeDate: "2026-12-05T00:00:00",

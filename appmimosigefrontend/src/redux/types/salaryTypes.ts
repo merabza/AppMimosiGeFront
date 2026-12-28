@@ -102,4 +102,8 @@ export interface ISalaryCountResult {
     linesCount: number;
     detailsCount: number;
     orderPartsCount: number;
+    //ხელფასიდან დაკავებული სწავლის საფასურები (AppMimosiGe#14)
+    tuitionDeductionsCount: number;
+    //სწავლის საფასურის ბრძანების თანამშრომლები, რომლებსაც ხელით ჩაწერილი გამოქვითვაც აქვთ
+    manualDeductionEmployees: string[];
 }

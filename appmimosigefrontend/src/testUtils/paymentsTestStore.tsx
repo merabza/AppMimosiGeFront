@@ -115,6 +115,7 @@ export function paymentData(changes: Partial<IPayment> = {}): IPayment {
         document: "N 15",
         bankAccountId: 1,
         checked: false,
+        fromSalary: false,
         ...changes,
     };
 }

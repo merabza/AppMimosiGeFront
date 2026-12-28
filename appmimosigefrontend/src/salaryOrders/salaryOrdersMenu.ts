@@ -42,5 +42,5 @@ export function salaryDayOrderPrintUrl(orderId: number): string {
 //ახალი ბრძანების სახე ბმულიდან; null: არ არის ან არასწორია
 export function newSalaryOrderType(searchParams: URLSearchParams): number | null {
     const orderType = Number(searchParams.get("orderType"));
-    return orderType === SalaryOrderType.Assignment || orderType === SalaryOrderType.Removal ? orderType : null;
+    return Object.values<number>(SalaryOrderType).includes(orderType) ? orderType : null;
 }

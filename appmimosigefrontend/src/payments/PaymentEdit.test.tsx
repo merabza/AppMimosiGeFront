@@ -331,6 +331,19 @@ describe("PaymentEdit", () => {
         });
     });
 
+    //AppMimosiGe#14
+    it("makes a payment withheld from a salary read-only", async () => {
+        serve(paymentData({ fromSalary: true }));
+        renderEditor("/paymentEdit/5");
+        await waitFor(() => expect(field("თანხა")).toHaveValue(300));
+
+        expect(screen.getByText(/გადახდა ხელფასიდან დააკავა უწყისის გამოთვლამ/)).toBeInTheDocument();
+        expect(screen.queryByText(/გადახდა შემოწმებულია/)).not.toBeInTheDocument();
+        expect(field("თანხა")).toBeDisabled();
+        expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /წაშლა/ })).not.toBeInTheDocument();
+    });
+
     describe("the checked flag", () => {
         it("is neither shown nor sent as checked without the special right", async () => {
             const calls = serve();

@@ -117,6 +117,10 @@ describe("SalaryOrders", () => {
             "href",
             "/salaryOrderEdit?orderType=2"
         );
+        expect(screen.getByRole("link", { name: /სწავლის საფასური/ })).toHaveAttribute(
+            "href",
+            "/salaryOrderEdit?orderType=3"
+        );
         expect(screen.getByText("ბრძანებები არ არის")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /ახალი დარიცხვის რიცხვი/ })).toHaveAttribute(
             "href",

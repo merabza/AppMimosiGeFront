@@ -1,11 +1,18 @@
 //salaryOrderForm.test.ts
 
 import { describe, expect, it } from "vitest";
-import { salaryOrderData, salaryOrderLookups, salaryOrderRow } from "../testUtils/salaryOrdersTestStore";
+import {
+    salaryOrderData,
+    salaryOrderLookups,
+    salaryOrderRow,
+    tuition,
+    tuitionOrderData,
+} from "../testUtils/salaryOrdersTestStore";
 import {
     amountsToForm,
     assignableEmployees,
     assignmentOptionText,
+    isFundingPercentValid,
     isSalaryOrderFormComplete,
     newSalaryOrderForm,
     removableAssignments,
@@ -13,6 +20,8 @@ import {
     salaryOrderFormToRequest,
     salaryOrderNote,
     salaryOrderToForm,
+    studentAcademicYears,
+    studentsOfYear,
 } from "./salaryOrderForm";
 
 const assignmentForm = () => salaryOrderToForm(salaryOrderData());
@@ -31,6 +40,10 @@ describe("salaryOrderForm", () => {
             incomeTax: "",
             netAmount: "",
             workingWeekDayIds: [1, 2, 3, 4, 5],
+            academicYearId: "",
+            studentContractId: "",
+            fundingPercent: "",
+            endDate: "",
         });
     });
 
@@ -47,7 +60,77 @@ describe("salaryOrderForm", () => {
             incomeTax: "245.00",
             netAmount: "980.00",
             workingWeekDayIds: [1, 3, 6],
+            academicYearId: "",
+            studentContractId: "",
+            fundingPercent: "",
+            endDate: "",
         });
+    });
+
+    it("fills the form from a tuition order and sends it back", () => {
+        const form = salaryOrderToForm(tuitionOrderData({ tuition: { ...tuition, endDate: "2027-05-31T00:00:00" } }));
+
+        expect(form).toMatchObject({
+            academicYearId: "11",
+            studentContractId: "60",
+            fundingPercent: "50",
+            endDate: "2027-05-31",
+        });
+        expect(salaryOrderFormToRequest(form)).toEqual({
+            orderType: 3,
+            orderDate: "2026-12-01",
+            teacherContractId: 1,
+            salaryPartTypeId: null,
+            grossAmount: null,
+            workingWeekDayIds: null,
+            assignmentOrderId: null,
+            studentContractId: 60,
+            fundingPercent: 50,
+            endDate: "2027-05-31",
+        });
+        expect(salaryOrderFormToRequest({ ...form, endDate: "" }).endDate).toBeNull();
+    });
+
+    it("needs the employee, the student and a percent for a tuition order", () => {
+        const form = salaryOrderToForm(tuitionOrderData());
+
+        expect(isSalaryOrderFormComplete(form)).toBe(true);
+        for (const field of ["orderDate", "teacherContractId", "studentContractId", "fundingPercent"])
+            expect(isSalaryOrderFormComplete({ ...form, [field]: "" })).toBe(false);
+    });
+
+    it.each([
+        ["0", true],
+        ["100", true],
+        ["33.33", true],
+        ["100.01", false],
+        ["33.333", false],
+        ["-1", false],
+        ["1e1", false],
+        ["", false],
+    ])("checks the percent %j", (value, expected) => {
+        expect(isFundingPercentValid(value)).toBe(expected);
+    });
+
+    it("lists the students' academic years from the newest and the students of one year", () => {
+        expect(studentAcademicYears(salaryOrderLookups.students)).toEqual([
+            { id: 11, name: "2026-2027" },
+            { id: 10, name: "2025-2026" },
+        ]);
+        expect(studentsOfYear(salaryOrderLookups.students, 10)).toEqual([{ id: 50, name: "Delta Dea / S5.01" }]);
+    });
+
+    it("notes the student, the percent and the end of a tuition order", () => {
+        expect(salaryOrderNote(salaryOrderRow({ orderType: 3, tuition }))).toBe(
+            "მოსწავლე Delta Dea / S6.01, დაფინანსება 50%"
+        );
+        expect(
+            salaryOrderNote(
+                salaryOrderRow({ orderType: 3, isLocked: true, tuition: { ...tuition, endDate: "2027-05-31T00:00:00" } })
+            )
+        ).toBe(
+            "მოსწავლე Delta Dea / S6.01, დაფინანსება 50%, 31.05.2027-ის ჩათვლით; ხელფასი გაცემულია, აღარ იცვლება"
+        );
     });
 
     //სერვერი ასეთ დანიშვნას ორშაბათი–პარასკევით ითვლის

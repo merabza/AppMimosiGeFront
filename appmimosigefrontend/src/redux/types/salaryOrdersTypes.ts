@@ -1,9 +1,21 @@
 //salaryOrdersTypes.ts
 
 //backend-ის AppMimosiGeShared.Contracts-ის ხელფასის ბრძანებების ტიპები (JSON camelCase-ითაა); თარიღები
-//"YYYY-MM-DDT00:00:00". ბრძანების სახე: 1 დანიშვნა, 2 მოხსნა (D223)
+//"YYYY-MM-DDT00:00:00". ბრძანების სახე: 1 დანიშვნა, 2 მოხსნა (D223), 3 სწავლის საფასურის დაკავება (AppMimosiGe#14)
 
 import type { ILookupItem } from "./studentContractsTypes";
+
+//სწავლის საფასურის ბრძანების საკუთარი ველები; endDate ბოლო მოქმედი დღეა (ცარიელი: სასწავლო წლის ბოლომდე).
+//studentName "გვარი სახელი"-ა, ბეჭდვისას "სახელი გვარი"
+export interface ISalaryOrderTuition {
+    studentContractId: number;
+    studentName: string;
+    contractNumber: string;
+    academicYearId: number;
+    academicYearName: string;
+    fundingPercent: number;
+    endDate: string | null;
+}
 
 //სიის სტრიქონი. მოხსნის სტრიქონში ხელფასის სახე და თანხები მოსახსნელი დანიშვნისაა; isLocked: ბრძანებით დათვლილი
 //უწყისის გადარიცხვის თარიღი წარსულშია (D230)
@@ -24,6 +36,7 @@ export interface ISalaryOrderRow {
     removalNumber: string | null;
     removalDate: string | null;
     isLocked: boolean;
+    tuition: ISalaryOrderTuition | null;
 }
 
 //removalOrderId: დანიშვნის მოხსნა, თუ აქვს (ასეთი დანიშვნა აღარ იცვლება); workingWeekDayIds: დანიშვნის სამუშაო კვირის
@@ -44,6 +57,7 @@ export interface ISalaryOrder {
     workingWeekDayIds: number[];
     removalOrderId: number | null;
     isLocked: boolean;
+    tuition: ISalaryOrderTuition | null;
 }
 
 //თანამშრომელი "გვარი სახელი / ნომერი"-თ; საპენსიოში ჩართულობით ფორმა თანხებს ითვლის
@@ -67,11 +81,20 @@ export interface ISalaryOrderAssignmentLookup {
     removalOrderId: number | null;
 }
 
-//ხელფასის სახეები: დანამატის ტიპები, ჩატარებული გაკვეთილების ხელფასის გარდა
+//მოსწავლის კონტრაქტი "გვარი სახელი / ნომერი"-თ
+export interface ISalaryOrderStudent {
+    id: number;
+    name: string;
+    academicYearId: number;
+    academicYearName: string;
+}
+
+//students: ყველა წლის კონტრაქტები სწავლის საფასურის ბრძანებისთვის. ხელფასის სახეები: დანამატის ტიპები, ჩატარებული გაკვეთილების ხელფასის გარდა
 export interface ISalaryOrderFormLookups {
     employees: ISalaryOrderEmployee[];
     salaryTypes: ILookupItem[];
     assignments: ISalaryOrderAssignmentLookup[];
+    students: ISalaryOrderStudent[];
 }
 
 //ბეჭდვის მონაცემი: ორგანიზაცია და ხელმომწერი ბრძანებიდან მოდის; employeeName "სახელი გვარი"-ა; ხელფასის სახე და
@@ -96,10 +119,11 @@ export interface ISalaryOrderPrint {
     assignmentNumber: string | null;
     assignmentIssueDate: string | null;
     assignmentOrderDate: string | null;
+    tuition: ISalaryOrderTuition | null;
 }
 
 //თარიღი "YYYY-MM-DD"; დანიშვნას თანამშრომელი, ხელფასის სახე, დარიცხული და სამუშაო კვირის დღეები სჭირდება, მოხსნას
-//დანიშვნა
+//დანიშვნა, სწავლის საფასურის დაკავებას თანამშრომელი, მოსწავლის კონტრაქტი და პროცენტი (სხვა სახეები მათ არ აგზავნიან)
 export interface ISalaryOrderRequest {
     orderType: number;
     orderDate: string;
@@ -108,4 +132,7 @@ export interface ISalaryOrderRequest {
     grossAmount: number | null;
     workingWeekDayIds: number[] | null;
     assignmentOrderId: number | null;
+    studentContractId?: number;
+    fundingPercent?: number;
+    endDate?: string | null;
 }

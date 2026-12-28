@@ -35,11 +35,12 @@ export interface IPaymentRequest {
     checked: boolean;
 }
 
-//academicYearId კონტრაქტის სასწავლო წელია
+//academicYearId კონტრაქტის სასწავლო წელია; fromSalary: ხელფასიდან დააკავა უწყისის გამოთვლამ (AppMimosiGe#14)
 export interface IPayment extends IPaymentRequest {
     id: number;
     studentContractName: string;
     academicYearId: number;
+    fromSalary: boolean;
 }
 
 export interface IPaymentFormLookups {
