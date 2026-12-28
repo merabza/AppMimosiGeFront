@@ -236,11 +236,11 @@ describe("SalaryEdit", () => {
             ]);
             // the totals are above the headers and the "სულ" row below the lines, so the lines are the third and fourth rows
             expect(tableRows(1).slice(2, 4)).toEqual([
-                ["Alpha Ann / T3.01", "09.2026", "100.00", "125.00", "2.50", "122.50", "24.50", "0.00", "10.00", "5.00", "88.00"],
-                ["Beta Bob / T3.05", "09.2026", "800.00", "1000.00", "0.00", "1000.00", "200.00", "0.00", "0.00", "0.00", "800.00"],
+                ["Alpha Ann / T3.01", "09.2026", "100.00", "125.00", "2.50", "122.50", "0.00", "24.50", "0.00", "10.00", "5.00", "88.00"],
+                ["Beta Bob / T3.05", "09.2026", "800.00", "1000.00", "0.00", "1000.00", "0.00", "200.00", "0.00", "0.00", "0.00", "800.00"],
             ]);
             expect(Array.from(screen.getByTestId("salary-totals").children).map((c) => c.textContent)).toEqual([
-                "ჯამი", "900.00", "1125.00", "2.50", "1122.50", "224.50", "0.00", "10.00", "5.00", "888.00",
+                "ჯამი", "900.00", "1125.00", "2.50", "1122.50", "0.00", "224.50", "0.00", "10.00", "5.00", "888.00",
             ]);
             expect(screen.getByTestId("salary-total")).toHaveTextContent("1117.50");
             expect(screen.queryByText("მდგენელები არ არის")).not.toBeInTheDocument();
@@ -352,6 +352,7 @@ describe("SalaryEdit", () => {
                     orderPartsCount: 2,
                     tuitionDeductionsCount: 0,
                     manualDeductionEmployees: [],
+                    monthsToRecount: [],
                 },
             }));
             renderEditor("/salaryEdit/2");
@@ -372,7 +373,31 @@ describe("SalaryEdit", () => {
             );
             expect(screen.queryByText(/დაკავებული სწავლის საფასური:/)).not.toBeInTheDocument();
             expect(screen.queryByText(/ხომ არ არის დაკავებული/)).not.toBeInTheDocument();
+            expect(screen.queryByText(/თავიდან გამოთვალეთ/)).not.toBeInTheDocument();
             expect(changes(calls)).toEqual([["POST", "/salary/2/count", undefined]]);
+        });
+
+        //AppMimosiGe#17
+        it("lists the later statements to count again when the tax-free amount has changed", async () => {
+            serve(salaryHeaderData(), () => ({
+                status: 200,
+                body: {
+                    lessonPartsCount: 6,
+                    linesCount: 7,
+                    detailsCount: 15,
+                    orderPartsCount: 2,
+                    tuitionDeductionsCount: 0,
+                    manualDeductionEmployees: [],
+                    monthsToRecount: ["2026-10-01T00:00:00", "2026-11-01T00:00:00"],
+                },
+            }));
+            renderEditor("/salaryEdit/2");
+            await screen.findByText("ხელფასის უწყისი 05.10.2026");
+
+            fireEvent.click(button(/გამოთვლა/));
+            await confirm();
+
+            expect(await screen.findByText(/ხელფასის თვეები: 10\.2026, 11\.2026/)).toBeInTheDocument();
         });
 
         //AppMimosiGe#14
@@ -386,6 +411,7 @@ describe("SalaryEdit", () => {
                     orderPartsCount: 2,
                     tuitionDeductionsCount: 3,
                     manualDeductionEmployees: ["Alpha Ann / T1", "Beta Bob / T2"],
+                    monthsToRecount: [],
                 },
             }));
             renderEditor("/salaryEdit/2");
@@ -544,7 +570,7 @@ describe("SalaryEdit", () => {
             text: JSON.stringify({ title: "SalaryHeaderNotFound", detail: "refused", status: 404 }),
             headers: json,
         };
-        const counted: FetchReply = { status: 200, body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15, tuitionDeductionsCount: 0, manualDeductionEmployees: [] } };
+        const counted: FetchReply = { status: 200, body: { lessonPartsCount: 6, linesCount: 7, detailsCount: 15, tuitionDeductionsCount: 0, manualDeductionEmployees: [], monthsToRecount: [] } };
         const headerThree = salaryHeaderData({
             shId: 3,
             shChargeDate: "2026-12-05T00:00:00",

@@ -12,7 +12,7 @@ import type {
 import type { ILookupItem } from "../redux/types/studentContractsTypes";
 import { formatDate, toDateInputValue } from "../studentContracts/dateFormat";
 import { netBaseOfGross, type ISalaryOrderAmounts } from "./salaryOrderAmounts";
-import { SalaryOrderType } from "./salaryOrderType";
+import { isTaxFreeOrderType, SalaryOrderType } from "./salaryOrderType";
 import { defaultWorkingWeekDayIds } from "./weekDays";
 
 //ბრძანების ფორმა: ველები ტექსტად, როგორც <select>/<input>-ში; თარიღი "YYYY-MM-DD". netBase „თანხაა“ (0.8 ×
@@ -34,6 +34,8 @@ export interface ISalaryOrderForm {
     studentContractId: string;
     fundingPercent: string;
     endDate: string;
+    //დაუბეგრავი მინიმუმის წლიური თანხა (AppMimosiGe#17)
+    taxFreeAmount: string;
 }
 
 export type SalaryOrderAmountsForm = Pick<
@@ -58,6 +60,7 @@ export function newSalaryOrderForm(orderType: number): ISalaryOrderForm {
         studentContractId: "",
         fundingPercent: "",
         endDate: "",
+        taxFreeAmount: "",
     };
 }
 
@@ -92,11 +95,13 @@ export function salaryOrderToForm(order: ISalaryOrder): ISalaryOrderForm {
         studentContractId: order.tuition === null ? "" : String(order.tuition.studentContractId),
         fundingPercent: order.tuition === null ? "" : String(order.tuition.fundingPercent),
         endDate: order.tuition?.endDate ? toDateInputValue(order.tuition.endDate) : "",
+        taxFreeAmount: amountText(order.taxFreeAmount),
     };
 }
 
 //დანიშვნა თანამშრომელს, ხელფასის სახეს, დარიცხულს (დანარჩენ თანხებს სერვერი თავად ითვლის) და სამუშაო კვირის დღეებს
-//აგზავნის, მოხსნა მხოლოდ დანიშვნას, სწავლის საფასურის დაკავება თანამშრომელს, მოსწავლეს, პროცენტს და დასრულებას
+//აგზავნის, მოხსნა მხოლოდ დანიშვნას, სწავლის საფასურის დაკავება თანამშრომელს, მოსწავლეს, პროცენტს და დასრულებას, დაუბეგრავი მინიმუმი თანამშრომელს და
+//თანხას, მისი გაუქმება მხოლოდ თანამშრომელს
 export function salaryOrderFormToRequest(form: ISalaryOrderForm): ISalaryOrderRequest {
     if (form.orderType === SalaryOrderType.TuitionDeduction)
         return {
@@ -110,6 +115,17 @@ export function salaryOrderFormToRequest(form: ISalaryOrderForm): ISalaryOrderRe
             studentContractId: Number(form.studentContractId),
             fundingPercent: Number(form.fundingPercent),
             endDate: form.endDate === "" ? null : form.endDate,
+        };
+    if (isTaxFreeOrderType(form.orderType))
+        return {
+            orderType: form.orderType,
+            orderDate: form.orderDate,
+            teacherContractId: Number(form.teacherContractId),
+            salaryPartTypeId: null,
+            grossAmount: null,
+            workingWeekDayIds: null,
+            assignmentOrderId: null,
+            taxFreeAmount: form.orderType === SalaryOrderType.TaxFreeMinimum ? Number(form.taxFreeAmount) : null,
         };
     const assignment = form.orderType === SalaryOrderType.Assignment;
     return {
@@ -128,6 +144,11 @@ export function isFundingPercentValid(value: string): boolean {
     return /^\d{1,3}(\.\d{1,2})?$/.test(value) && Number(value) <= 100;
 }
 
+//დადებითი, არაუმეტეს ორი ათწილადით (სერვერის წესი)
+export function isTaxFreeAmountValid(value: string): boolean {
+    return /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0;
+}
+
 //შესანახად სავალდებულო ველები შევსებულია, დანიშვნის დარიცხული დადებითია და ერთი სამუშაო დღე მაინც მონიშნულია
 export function isSalaryOrderFormComplete(form: ISalaryOrderForm): boolean {
     if (form.orderDate === "") return false;
@@ -136,6 +157,9 @@ export function isSalaryOrderFormComplete(form: ISalaryOrderForm): boolean {
         return (
             form.teacherContractId !== "" && form.studentContractId !== "" && isFundingPercentValid(form.fundingPercent)
         );
+    if (form.orderType === SalaryOrderType.TaxFreeMinimum)
+        return form.teacherContractId !== "" && isTaxFreeAmountValid(form.taxFreeAmount);
+    if (form.orderType === SalaryOrderType.TaxFreeMinimumCancellation) return form.teacherContractId !== "";
     return (
         form.teacherContractId !== "" &&
         form.salaryPartTypeId !== "" &&
@@ -144,7 +168,7 @@ export function isSalaryOrderFormComplete(form: ISalaryOrderForm): boolean {
     );
 }
 
-//ბრძანებით ხელფასი ინდ. მეწარმის გარდა ყველას ენიშნება (სერვერი მას უარყოფს)
+//ბრძანებით ხელფასი და დაუბეგრავი მინიმუმი ინდ. მეწარმის გარდა ყველას ენიშნება (სერვერი მას უარყოფს)
 export function assignableEmployees(employees: ISalaryOrderEmployee[]): ISalaryOrderEmployee[] {
     return employees.filter((employee) => !employee.indEnt);
 }
@@ -188,6 +212,7 @@ function tuitionNote(tuition: ISalaryOrderTuition): string {
 export function salaryOrderNote(row: ISalaryOrderRow): string {
     const notes: string[] = [];
     if (row.tuition !== null) notes.push(tuitionNote(row.tuition));
+    if (row.taxFreeAmount !== null) notes.push(`წელიწადში არ იბეგრება ${row.taxFreeAmount.toFixed(2)} ლარი`);
     if (row.orderType === SalaryOrderType.Removal) notes.push(`მოხსნილია დანიშვნა № ${row.assignmentNumber ?? ""}`);
     else if (row.removalNumber !== null)
         notes.push(`მოხსნილია ${formatDate(row.removalDate)}-დან (№ ${row.removalNumber})`);

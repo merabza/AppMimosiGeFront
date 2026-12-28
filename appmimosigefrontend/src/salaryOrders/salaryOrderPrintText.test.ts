@@ -30,6 +30,28 @@ describe("salaryOrderPrintText", () => {
         expect(salaryOrderTypeName(3)).toBe("სწავლის საფასური");
     });
 
+    //AppMimosiGe#17
+    it("sets and cancels the tax-free minimum", () => {
+        const minimum = salaryOrderPrintData({ orderType: 4, taxFreeAmount: 6000 });
+        const cancellation = salaryOrderPrintData({ orderType: 5 });
+
+        expect(salaryOrderPrintTitle(4)).toBe("დაუბეგრავი მინიმუმის დაწესების შესახებ");
+        expect(salaryOrderPrintTitle(5)).toBe("დაუბეგრავი მინიმუმის გაუქმების შესახებ");
+        expect(salaryOrderTypeName(4)).toBe("დაუბეგრავი მინიმუმი");
+        expect(salaryOrderTypeName(5)).toBe("დაუბეგრავი მინიმუმის გაუქმება");
+        expect(salaryOrderPrintIntro(minimum)).toBe(
+            "2026 წლის 1 დეკემბრიდან თანამშრომლის ხელფასი საშემოსავლო გადასახადით არ დაიბეგროს წლიური თანხის ფარგლებში:"
+        );
+        expect(salaryOrderPrintIntro(cancellation)).toBe(
+            "2026 წლის 1 დეკემბრიდან გაუქმდეს თანამშრომლის დაუბეგრავი მინიმუმი:"
+        );
+        expect(salaryOrderPrintFields(minimum)).toEqual([
+            ["თანამშრომელი", "Ann Alpha (კონტრაქტი № T3.01)"],
+            ["წლიური დაუბეგრავი თანხა", "6000.00 ლარი"],
+        ]);
+        expect(salaryOrderPrintFields(cancellation)).toEqual([["თანამშრომელი", "Ann Alpha (კონტრაქტი № T3.01)"]]);
+    });
+
     it("withholds the tuition of the student with the center's share", () => {
         const print = salaryOrderPrintData({ orderType: 3, tuition: { ...tuition, studentName: "Dea Delta" } });
 

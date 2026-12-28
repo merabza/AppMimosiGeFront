@@ -26,6 +26,7 @@ const SalaryLines: FC<SalaryLinesProps> = ({ lines, details }) => {
                         <td className="text-end">{formatMoney(totals.saAmountGross)}</td>
                         <td className="text-end">{formatMoney(totals.saPension2)}</td>
                         <td className="text-end">{formatMoney(totals.saGrossMinusPension)}</td>
+                        <td className="text-end">{formatMoney(totals.saTaxFreeAmount)}</td>
                         <td className="text-end">{formatMoney(totals.saIncomeTax)}</td>
                         <td className="text-end">{formatMoney(totals.saIndividualIncomeTax)}</td>
                         <td className="text-end">{formatMoney(totals.saGamokvitva)}</td>
@@ -39,6 +40,7 @@ const SalaryLines: FC<SalaryLinesProps> = ({ lines, details }) => {
                         <th className="text-end">დარიცხული</th>
                         <th className="text-end">საპენსიო 2%</th>
                         <th className="text-end">დარიცხულს გამოკლებული საპენსიო</th>
+                        <th className="text-end">დაუბეგრავი</th>
                         <th className="text-end">საშემოსავლო</th>
                         <th className="text-end">ინდ. საშემოსავლო</th>
                         <th className="text-end">გამოქვითვა</th>
@@ -55,6 +57,7 @@ const SalaryLines: FC<SalaryLinesProps> = ({ lines, details }) => {
                             <td className="text-end">{formatMoney(line.saAmountGross)}</td>
                             <td className="text-end">{formatMoney(line.saPension2)}</td>
                             <td className="text-end">{formatMoney(line.saGrossMinusPension)}</td>
+                            <td className="text-end">{formatMoney(line.saTaxFreeAmount)}</td>
                             <td className="text-end">{formatMoney(line.saIncomeTax)}</td>
                             <td className="text-end">{formatMoney(line.saIndividualIncomeTax)}</td>
                             <td className="text-end">{formatMoney(line.saGamokvitva)}</td>
@@ -64,13 +67,13 @@ const SalaryLines: FC<SalaryLinesProps> = ({ lines, details }) => {
                     ))}
                     {lines.length === 0 && (
                         <tr>
-                            <td colSpan={11}>სტრიქონები არ არის: უწყისი ჯერ არ გამოთვლილა</td>
+                            <td colSpan={12}>სტრიქონები არ არის: უწყისი ჯერ არ გამოთვლილა</td>
                         </tr>
                     )}
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colSpan={10}>სულ (გადასარიცხი + საშემოსავლო + საპენსიოს 4%)</td>
+                        <td colSpan={11}>სულ (გადასარიცხი + საშემოსავლო + საპენსიოს 4%)</td>
                         <td className="text-end fw-bold" data-testid="salary-total">
                             {formatMoney(totals.total)}
                         </td>

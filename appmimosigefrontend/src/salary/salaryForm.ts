@@ -119,6 +119,7 @@ export interface ISalaryLineTotals {
     saPension4: number;
     saAmountNet: number;
     saIndividualIncomeTax: number;
+    saTaxFreeAmount: number;
     //Access-ის ფორმის "სულ": გადასარიცხი + საშემოსავლო + საპენსიოს 4%
     total: number;
 }
@@ -139,6 +140,7 @@ export function salaryLineTotals(lines: ISalaryLine[]): ISalaryLineTotals {
         saPension4: sum(lines, (l) => l.saPension4),
         saAmountNet: sum(lines, (l) => l.saAmountNet),
         saIndividualIncomeTax: sum(lines, (l) => l.saIndividualIncomeTax),
+        saTaxFreeAmount: sum(lines, (l) => l.saTaxFreeAmount),
     };
     return {
         ...totals,

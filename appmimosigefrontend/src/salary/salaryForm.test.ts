@@ -139,6 +139,7 @@ describe("salaryForm", () => {
             saPension4: 5,
             saAmountNet: 888,
             saIndividualIncomeTax: 0,
+            saTaxFreeAmount: 0,
             total: 1117.5,
         });
     });

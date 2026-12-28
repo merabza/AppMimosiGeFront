@@ -186,6 +186,7 @@ export function salaryOrderRow(changes: Partial<ISalaryOrderRow> = {}): ISalaryO
         removalDate: null,
         isLocked: false,
         tuition: null,
+        taxFreeAmount: null,
         ...changes,
     };
 }
@@ -209,6 +210,7 @@ export function salaryOrderData(changes: Partial<ISalaryOrder> = {}): ISalaryOrd
         removalOrderId: null,
         isLocked: false,
         tuition: null,
+        taxFreeAmount: null,
         ...changes,
     };
 }
@@ -268,6 +270,7 @@ export function salaryOrderPrintData(changes: Partial<ISalaryOrderPrint> = {}): 
         assignmentIssueDate: null,
         assignmentOrderDate: null,
         tuition: null,
+        taxFreeAmount: null,
         ...changes,
     };
 }

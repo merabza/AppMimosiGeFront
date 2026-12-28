@@ -121,6 +121,14 @@ describe("SalaryOrders", () => {
             "href",
             "/salaryOrderEdit?orderType=3"
         );
+        expect(screen.getByRole("link", { name: /დაუბეგრავი მინიმუმი/ })).toHaveAttribute(
+            "href",
+            "/salaryOrderEdit?orderType=4"
+        );
+        expect(screen.getByRole("link", { name: /მინიმუმის გაუქმება/ })).toHaveAttribute(
+            "href",
+            "/salaryOrderEdit?orderType=5"
+        );
         expect(screen.getByText("ბრძანებები არ არის")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /ახალი დარიცხვის რიცხვი/ })).toHaveAttribute(
             "href",

@@ -57,6 +57,15 @@ const SalaryOrders: FC = () => {
                     <Link to={newSalaryOrderUrl(SalaryOrderType.TuitionDeduction)} className="btn btn-outline-primary">
                         <FontAwesomeIcon icon="plus" /> სწავლის საფასური
                     </Link>
+                    <Link to={newSalaryOrderUrl(SalaryOrderType.TaxFreeMinimum)} className="btn btn-outline-primary">
+                        <FontAwesomeIcon icon="plus" /> დაუბეგრავი მინიმუმი
+                    </Link>
+                    <Link
+                        to={newSalaryOrderUrl(SalaryOrderType.TaxFreeMinimumCancellation)}
+                        className="btn btn-outline-primary"
+                    >
+                        <FontAwesomeIcon icon="plus" /> მინიმუმის გაუქმება
+                    </Link>
                 </Col>
             </Row>
 

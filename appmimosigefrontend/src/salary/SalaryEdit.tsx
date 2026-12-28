@@ -23,6 +23,7 @@ import {
 import type { ISalaryCountResult, ISalaryDates } from "../redux/types/salaryTypes";
 import { formatDate } from "../studentContracts/dateFormat";
 import {
+    formatMonth,
     newSalaryHeaderForm,
     salaryHeaderFormToRequest,
     salaryHeaderToForm,
@@ -319,6 +320,14 @@ const SalaryEdit: FC = () => {
                         <Alert variant="warning">
                             ამ თანამშრომლებს სწავლის საფასურის ბრძანებაც აქვთ და ხელით ჩაწერილი გამოქვითვაც. შეამოწმეთ,
                             საფასური ორჯერ ხომ არ არის დაკავებული: {countResult.manualDeductionEmployees.join("; ")}
+                        </Alert>
+                    )}
+                    {/* შემდეგი უწყისები ძველი ნაშთითაა დათვლილი (AppMimosiGe#17) */}
+                    {countResult && countResult.monthsToRecount.length > 0 && (
+                        <Alert variant="warning">
+                            დაუბეგრავი მინიმუმის გამოყენებული თანხა შეიცვალა. თავიდან გამოთვალეთ იმავე წლის შემდეგი
+                            უწყისებიც, რიგის მიხედვით. ხელფასის თვეები:{" "}
+                            {countResult.monthsToRecount.map(formatMonth).join(", ")}
                         </Alert>
                     )}
                 </>

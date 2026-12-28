@@ -1,7 +1,8 @@
 //salaryOrdersTypes.ts
 
 //backend-ის AppMimosiGeShared.Contracts-ის ხელფასის ბრძანებების ტიპები (JSON camelCase-ითაა); თარიღები
-//"YYYY-MM-DDT00:00:00". ბრძანების სახე: 1 დანიშვნა, 2 მოხსნა (D223), 3 სწავლის საფასურის დაკავება (AppMimosiGe#14)
+//"YYYY-MM-DDT00:00:00". ბრძანების სახე: 1 დანიშვნა, 2 მოხსნა (D223), 3 სწავლის საფასურის დაკავება (AppMimosiGe#14),
+//4 დაუბეგრავი მინიმუმი და 5 მისი გაუქმება (AppMimosiGe#17). taxFreeAmount (წლიური დაუბეგრავი თანხა) მხოლოდ 4-ს აქვს
 
 import type { ILookupItem } from "./studentContractsTypes";
 
@@ -37,6 +38,7 @@ export interface ISalaryOrderRow {
     removalDate: string | null;
     isLocked: boolean;
     tuition: ISalaryOrderTuition | null;
+    taxFreeAmount: number | null;
 }
 
 //removalOrderId: დანიშვნის მოხსნა, თუ აქვს (ასეთი დანიშვნა აღარ იცვლება); workingWeekDayIds: დანიშვნის სამუშაო კვირის
@@ -58,6 +60,7 @@ export interface ISalaryOrder {
     removalOrderId: number | null;
     isLocked: boolean;
     tuition: ISalaryOrderTuition | null;
+    taxFreeAmount: number | null;
 }
 
 //თანამშრომელი "გვარი სახელი / ნომერი"-თ; საპენსიოში ჩართულობით ფორმა თანხებს ითვლის
@@ -120,6 +123,7 @@ export interface ISalaryOrderPrint {
     assignmentIssueDate: string | null;
     assignmentOrderDate: string | null;
     tuition: ISalaryOrderTuition | null;
+    taxFreeAmount: number | null;
 }
 
 //თარიღი "YYYY-MM-DD"; დანიშვნას თანამშრომელი, ხელფასის სახე, დარიცხული და სამუშაო კვირის დღეები სჭირდება, მოხსნას
@@ -135,4 +139,5 @@ export interface ISalaryOrderRequest {
     studentContractId?: number;
     fundingPercent?: number;
     endDate?: string | null;
+    taxFreeAmount?: number | null;
 }

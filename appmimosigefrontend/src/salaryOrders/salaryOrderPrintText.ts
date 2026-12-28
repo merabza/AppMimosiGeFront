@@ -3,11 +3,13 @@
 import { georgianDate, georgianDateFrom } from "../groupOrders/groupOrderPrintText";
 import type { ISalaryOrderPrint, ISalaryOrderTuition } from "../redux/types/salaryOrdersTypes";
 import { netBaseOfGross } from "./salaryOrderAmounts";
-import { SalaryOrderType } from "./salaryOrderType";
+import { isTaxFreeOrderType, SalaryOrderType } from "./salaryOrderType";
 import { weekDayNames } from "./weekDays";
 
 export function salaryOrderPrintTitle(orderType: number): string {
     if (orderType === SalaryOrderType.TuitionDeduction) return "სწავლის საფასურის ხელფასიდან დაკავების შესახებ";
+    if (orderType === SalaryOrderType.TaxFreeMinimum) return "დაუბეგრავი მინიმუმის დაწესების შესახებ";
+    if (orderType === SalaryOrderType.TaxFreeMinimumCancellation) return "დაუბეგრავი მინიმუმის გაუქმების შესახებ";
     return orderType === SalaryOrderType.Removal ? "ხელფასის მოხსნის შესახებ" : "ხელფასის დანიშვნის შესახებ";
 }
 
@@ -17,6 +19,10 @@ export function salaryOrderPrintIntro(print: ISalaryOrderPrint): string {
     const from = georgianDateFrom(print.orderDate);
     if (print.orderType === SalaryOrderType.TuitionDeduction)
         return `${from} თანამშრომლის ხელფასიდან დაკავდეს მოსწავლის სწავლის საფასური:`;
+    if (print.orderType === SalaryOrderType.TaxFreeMinimum)
+        return `${from} თანამშრომლის ხელფასი საშემოსავლო გადასახადით არ დაიბეგროს წლიური თანხის ფარგლებში:`;
+    if (print.orderType === SalaryOrderType.TaxFreeMinimumCancellation)
+        return `${from} გაუქმდეს თანამშრომლის დაუბეგრავი მინიმუმი:`;
     return print.orderType === SalaryOrderType.Removal
         ? `${from} მოეხსნას ბრძანებით № ${print.assignmentNumber ?? ""} დანიშნული ყოველთვიური ხელფასი:`
         : `${from} დაენიშნოს ყოველთვიური ხელფასი:`;
@@ -44,6 +50,8 @@ export function salaryOrderPrintFields(print: ISalaryOrderPrint): [string, strin
         `${print.employeeName} (კონტრაქტი № ${print.contractNumber})`,
     ];
     if (print.tuition !== null) return [employee, ...tuitionFields(print.tuition)];
+    if (print.taxFreeAmount !== null) return [employee, ["წლიური დაუბეგრავი თანხა", lari(print.taxFreeAmount)]];
+    if (isTaxFreeOrderType(print.orderType)) return [employee];
     const fields: [string, string][] = [
         employee,
         ["ხელფასის სახე", print.salaryPartTypeName],

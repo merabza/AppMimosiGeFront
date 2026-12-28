@@ -39,7 +39,8 @@ import {
     salaryOrdersMenuKey,
     useHasSalaryOrdersRight,
 } from "./salaryOrdersMenu";
-import { SalaryOrderType, salaryOrderTitle } from "./salaryOrderType";
+import { isTaxFreeOrderType, SalaryOrderType, salaryOrderTitle } from "./salaryOrderType";
+import TaxFreeOrderFields from "./TaxFreeOrderFields";
 import TuitionOrderFields from "./TuitionOrderFields";
 import WeekDaysGroup from "./WeekDaysGroup";
 
@@ -120,7 +121,7 @@ const RemovalAssignment: FC<RemovalProps> = ({ form, lookups, removalOrderId, on
     </Form.Group>
 );
 
-//ხელფასის ბრძანება (D223): ახალი /salaryOrderEdit?orderType=1|2|3, შენახული /salaryOrderEdit/:orderId.
+//ხელფასის ბრძანება (D223): ახალი /salaryOrderEdit?orderType=1…5, შენახული /salaryOrderEdit/:orderId.
 //ჩაკეტილი (D230) და მოხსნილი დანიშვნა მხოლოდ იკითხება; სწავლის საფასურის ჩაკეტილ ბრძანებას (AppMimosiGe#14)
 //დასრულების თარიღი მაინც ეცვლება
 const SalaryOrderEdit: FC = () => {
@@ -288,7 +289,13 @@ const SalaryOrderEdit: FC = () => {
                     />
                 )}
                 <fieldset disabled={readOnly} hidden={isTuition}>
-                    {isTuition ? null : isAssignment ? (
+                    {isTuition ? null : isTaxFreeOrderType(form.orderType) ? (
+                        <TaxFreeOrderFields
+                            form={form}
+                            employees={lookups.employees}
+                            onChange={(changes) => setForm((f) => (f ? { ...f, ...changes } : f))}
+                        />
+                    ) : isAssignment ? (
                         <>
                             <Row>
                                 <Col sm="5">

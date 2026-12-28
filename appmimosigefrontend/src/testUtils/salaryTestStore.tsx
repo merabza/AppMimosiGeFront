@@ -186,6 +186,7 @@ export function salaryLine(changes: Partial<ISalaryLine> = {}): ISalaryLine {
         saMonthDate: "2026-09-01T00:00:00",
         rsQuoteTypeId: 1,
         saIndividualIncomeTax: 0,
+        saTaxFreeAmount: 0,
         ...changes,
     };
 }

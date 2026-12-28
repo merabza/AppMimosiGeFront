@@ -395,9 +395,80 @@ describe("SalaryOrderEdit", () => {
         });
     });
 
+    //AppMimosiGe#17
+    describe("a tax-free minimum order", () => {
+        const request = {
+            orderDate: "2027-01-01",
+            teacherContractId: 5,
+            salaryPartTypeId: null,
+            grossAmount: null,
+            workingWeekDayIds: null,
+            assignmentOrderId: null,
+        };
+
+        it("is created with the employee, the date and the year amount", async () => {
+            const calls = serve();
+            renderEditor("/salaryOrderEdit?orderType=4");
+            expect(await screen.findByText("ახალი დაუბეგრავი მინიმუმის ბრძანება")).toBeInTheDocument();
+            expect(optionValues("თანამშრომელი")).toEqual(["", "1", "5"]);
+
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "5" } });
+            fireEvent.change(field("ამოქმედების თარიღი"), { target: { value: "2027-01-01" } });
+            expect(button(/შექმნა/)).toBeDisabled();
+            fireEvent.change(field("წლიური დაუბეგრავი თანხა"), { target: { value: "0" } });
+            expect(screen.getByText("დადებითი თანხა, არაუმეტეს 2 ათწილადით")).toBeInTheDocument();
+            expect(button(/შექმნა/)).toBeDisabled();
+            fireEvent.change(field("წლიური დაუბეგრავი თანხა"), { target: { value: "6000" } });
+            fireEvent.click(button(/შექმნა/));
+
+            await waitFor(() => expect(location()).toBe("/salaryOrderEdit/15"));
+            expect(changes(calls)).toEqual([["POST", "/salaryorders", { ...request, orderType: 4, taxFreeAmount: 6000 }]]);
+        });
+
+        it("explains only a wrong amount, not an empty or a valid one", async () => {
+            const wrongAmount = "დადებითი თანხა, არაუმეტეს 2 ათწილადით";
+            serve();
+            renderEditor("/salaryOrderEdit?orderType=4");
+            await screen.findByText("ახალი დაუბეგრავი მინიმუმის ბრძანება");
+            expect(screen.queryByText(wrongAmount)).not.toBeInTheDocument();
+            expect(screen.getByText(/თანამშრომლის ყველა კონტრაქტით/)).toBeInTheDocument();
+
+            fireEvent.change(field("წლიური დაუბეგრავი თანხა"), { target: { value: "10.001" } });
+            expect(screen.getByText(wrongAmount)).toBeInTheDocument();
+
+            fireEvent.change(field("წლიური დაუბეგრავი თანხა"), { target: { value: "6000" } });
+            expect(screen.queryByText(wrongAmount)).not.toBeInTheDocument();
+        });
+
+        it("is cancelled without an amount", async () => {
+            const calls = serve();
+            renderEditor("/salaryOrderEdit?orderType=5");
+            expect(await screen.findByText("ახალი დაუბეგრავი მინიმუმის გაუქმების ბრძანება")).toBeInTheDocument();
+            expect(screen.queryByLabelText("წლიური დაუბეგრავი თანხა")).not.toBeInTheDocument();
+            expect(screen.getByText(/სრულად დაიბეგრება/)).toBeInTheDocument();
+
+            fireEvent.change(field("თანამშრომელი"), { target: { value: "5" } });
+            fireEvent.change(field("ამოქმედების თარიღი"), { target: { value: "2027-01-01" } });
+            fireEvent.click(button(/შექმნა/));
+
+            await waitFor(() => expect(changes(calls)).toHaveLength(1));
+            expect(changes(calls)[0][2]).toEqual({ ...request, orderType: 5, taxFreeAmount: null });
+        });
+
+        it("is only read once its salary is paid", async () => {
+            serve(salaryOrderData({ id: 40, orderType: 4, number: "27.1", taxFreeAmount: 6000, isLocked: true }));
+            renderEditor("/salaryOrderEdit/40");
+
+            expect(await screen.findByText("დაუბეგრავი მინიმუმის ბრძანება № 27.1")).toBeInTheDocument();
+            expect(field("წლიური დაუბეგრავი თანხა").value).toBe("6000.00");
+            expect(field("წლიური დაუბეგრავი თანხა")).toBeDisabled();
+            expect(screen.queryByRole("button", { name: /შენახვა/ })).not.toBeInTheDocument();
+        });
+    });
+
     it("refuses an unknown order type in the address", async () => {
         serve();
-        renderEditor("/salaryOrderEdit?orderType=5");
+        renderEditor("/salaryOrderEdit?orderType=6");
 
         expect(await screen.findByText("ბრძანების სახე არასწორია")).toBeInTheDocument();
     });

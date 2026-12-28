@@ -54,6 +54,8 @@ export interface ISalaryLine {
     saMonthDate: string;
     rsQuoteTypeId: number | null;
     saIndividualIncomeTax: number;
+    //დაუბეგრავი მინიმუმის ფარგლებში საშემოსავლოთი დაუბეგრავი თანხა (AppMimosiGe#17)
+    saTaxFreeAmount: number;
 }
 
 export interface ISalaryLineDetail {
@@ -106,4 +108,6 @@ export interface ISalaryCountResult {
     tuitionDeductionsCount: number;
     //სწავლის საფასურის ბრძანების თანამშრომლები, რომლებსაც ხელით ჩაწერილი გამოქვითვაც აქვთ
     manualDeductionEmployees: string[];
+    //იმავე წლის შემდეგი უწყისების ხელფასის თვეები, რომელთა დაუბეგრავი მინიმუმის ნაშთი შეიცვალა (AppMimosiGe#17)
+    monthsToRecount: string[];
 }

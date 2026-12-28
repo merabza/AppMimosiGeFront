@@ -14,6 +14,7 @@ import {
     assignmentOptionText,
     isFundingPercentValid,
     isSalaryOrderFormComplete,
+    isTaxFreeAmountValid,
     newSalaryOrderForm,
     removableAssignments,
     salaryOrderDeleteQuestion,
@@ -27,6 +28,33 @@ import {
 const assignmentForm = () => salaryOrderToForm(salaryOrderData());
 
 describe("salaryOrderForm", () => {
+    //AppMimosiGe#17
+    it.each([
+        ["6000", true],
+        ["0.01", true],
+        ["0", false],
+        ["-5", false],
+        ["10.001", false],
+        ["", false],
+    ])("tax-free amount '%s' is valid: %s", (amount, valid) => {
+        expect(isTaxFreeAmountValid(amount)).toBe(valid);
+        const form = { ...newSalaryOrderForm(4), orderDate: "2027-01-01", teacherContractId: "1", taxFreeAmount: amount };
+        expect(isSalaryOrderFormComplete(form)).toBe(valid);
+    });
+
+    it.each([4, 5])("a tax-free order of type %i needs an employee", (orderType) => {
+        const form = { ...newSalaryOrderForm(orderType), orderDate: "2027-01-01", taxFreeAmount: "6000" };
+
+        expect(isSalaryOrderFormComplete(form)).toBe(false);
+        expect(isSalaryOrderFormComplete({ ...form, teacherContractId: "1" })).toBe(true);
+    });
+
+    it("notes the tax-free amount in the list", () => {
+        expect(salaryOrderNote(salaryOrderRow({ orderType: 4, taxFreeAmount: 6000 }))).toBe(
+            "წელიწადში არ იბეგრება 6000.00 ლარი"
+        );
+    });
+
     it("starts a new order empty with its type and Monday to Friday marked", () => {
         expect(newSalaryOrderForm(2)).toEqual({
             orderType: 2,
@@ -44,6 +72,7 @@ describe("salaryOrderForm", () => {
             studentContractId: "",
             fundingPercent: "",
             endDate: "",
+            taxFreeAmount: "",
         });
     });
 
@@ -64,6 +93,7 @@ describe("salaryOrderForm", () => {
             studentContractId: "",
             fundingPercent: "",
             endDate: "",
+            taxFreeAmount: "",
         });
     });
 
@@ -75,6 +105,7 @@ describe("salaryOrderForm", () => {
             studentContractId: "60",
             fundingPercent: "50",
             endDate: "2027-05-31",
+            taxFreeAmount: "",
         });
         expect(salaryOrderFormToRequest(form)).toEqual({
             orderType: 3,

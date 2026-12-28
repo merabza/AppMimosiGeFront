@@ -54,6 +54,7 @@ describe("SalaryLines", () => {
             "დარიცხული": "1125.00",
             "საპენსიო 2%": "2.50",
             "დარიცხულს გამოკლებული საპენსიო": "1122.50",
+            "დაუბეგრავი": "0.00",
             "საშემოსავლო": "224.50",
             "ინდ. საშემოსავლო": "0.00",
             "გამოქვითვა": "10.00",
@@ -66,6 +67,14 @@ describe("SalaryLines", () => {
         });
     });
 
+    //AppMimosiGe#17
+    it("shows and totals the amount free of income tax", () => {
+        render(<SalaryLines lines={lines.map((l) => ({ ...l, saTaxFreeAmount: 1100.5 }))} details={[]} />);
+
+        const column = linesRows().map((row) => cellsByColumn(row).get(6));
+        expect(column).toEqual(["2201.00", "დაუბეგრავი", "1100.50", "1100.50", undefined]);
+    });
+
     it("shows zero totals above the headers and a zero grand total below when nothing is calculated yet", () => {
         render(<SalaryLines lines={[]} details={[]} />);
         const rows = linesRows();
@@ -76,7 +85,7 @@ describe("SalaryLines", () => {
             "სტრიქონები არ არის: უწყისი ჯერ არ გამოთვლილა",
             grandTotalCaption,
         ]);
-        expect(cellTexts(rows[0])).toEqual(["ჯამი", ...Array<string>(9).fill("0.00")]);
+        expect(cellTexts(rows[0])).toEqual(["ჯამი", ...Array<string>(10).fill("0.00")]);
         expect(cellTexts(rows[3])).toEqual([grandTotalCaption, "0.00"]);
     });
 });
