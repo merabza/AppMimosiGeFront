@@ -13,6 +13,7 @@ import navMenuReducer, { setMenuLoading, setNavMenu } from "../appcarcass/redux/
 import userReducer, { setUser } from "../appcarcass/redux/slices/userSlice";
 import type { IAppUser } from "../appcarcass/redux/types/authenticationTypes";
 import { bankTransactionsApi } from "../redux/api/bankTransactionsApi";
+import { paymentsApi } from "../redux/api/paymentsApi";
 import { academicYearApi } from "../redux/api/academicYearApi";
 import type { IBankTransaction, IBankTransactionRow } from "../redux/types/bankTransactionsTypes";
 import type { IAcademicYears } from "../redux/types/academicYearTypes";
@@ -22,11 +23,16 @@ import { mainMenu, type MenuState } from "./studentContractsTestStore";
 import { testBaseUrl } from "./testStore";
 
 // a store with a logged-in user and the main menu in the requested state; "withRight" has the bank transactions item,
-// "withoutRight" only the lessons page
-export function createBankTransactionsStore(menu: MenuState = "withRight") {
+// "withoutRight" only the lessons page; menuKeys replaces the items of "withRight"
+export function createBankTransactionsStore(
+    menu: MenuState = "withRight",
+    appClaims?: string[],
+    menuKeys: string[] = ["lessons", "bankTransactions"]
+) {
     const store = configureStore({
         reducer: {
             [bankTransactionsApi.reducerPath]: bankTransactionsApi.reducer,
+            [paymentsApi.reducerPath]: paymentsApi.reducer,
             [academicYearApi.reducerPath]: academicYearApi.reducer,
             academicYearState: academicYearReducer,
             alertState: alertReducer,
@@ -40,11 +46,12 @@ export function createBankTransactionsStore(menu: MenuState = "withRight") {
         middleware: (getDefaultMiddleware) =>
             getDefaultMiddleware({ serializableCheck: false }).concat(
                 bankTransactionsApi.middleware,
+                paymentsApi.middleware,
                 academicYearApi.middleware
             ),
     });
-    store.dispatch(setUser({ token: "token" } as unknown as IAppUser));
-    if (menu === "withRight") store.dispatch(setNavMenu(mainMenu("lessons", "bankTransactions")));
+    store.dispatch(setUser({ token: "token", appClaims } as unknown as IAppUser));
+    if (menu === "withRight") store.dispatch(setNavMenu(mainMenu(...menuKeys)));
     if (menu === "withoutRight") store.dispatch(setNavMenu(mainMenu("lessons")));
     if (menu === "loading") store.dispatch(setMenuLoading(true));
     return store;

@@ -6,7 +6,8 @@ import { Link, useParams } from "react-router-dom";
 import { skipToken } from "@reduxjs/toolkit/query/react";
 import Loading from "../appcarcass/common/Loading";
 import AlertMessages from "../appcarcass/common/AlertMessages";
-import { EAlertKind } from "../appcarcass/redux/slices/alertSlice";
+import { useAppDispatch } from "../appcarcass/redux/hooks";
+import { clearAlert, EAlertKind } from "../appcarcass/redux/slices/alertSlice";
 import { useAlert } from "../appcarcass/hooks/useAlert";
 import {
     useGetBankTransactionQuery,
@@ -14,15 +15,18 @@ import {
     useSetBankTransactionAllocationMutation,
     useSetBankTransactionIgnoredMutation,
 } from "../redux/api/bankTransactionsApi";
+import { useSetPaymentCheckedMutation } from "../redux/api/paymentsApi";
 import { useGetAcademicYearsQuery } from "../redux/api/academicYearApi";
 import type { IBankTransaction } from "../redux/types/bankTransactionsTypes";
 import type { ILookupItem } from "../redux/types/studentContractsTypes";
 import { formatDate } from "../studentContracts/dateFormat";
 import { formatAmount } from "../payments/paymentsListFilter";
+import { useCanCheckPayments, useHasPaymentsRight } from "../payments/paymentsMenu";
 import StudentContractPicker from "../payments/StudentContractPicker";
 import { useDefaultAcademicYearId } from "../academicYear/academicYearChoice";
 import { bankTransactionsMenuKey, useHasBankTransactionsRight } from "./bankTransactionsMenu";
 import {
+    hasUnsavedShares,
     matchStepCaption,
     sharesError,
     sharesFromAllocations,
@@ -32,7 +36,8 @@ import {
 } from "./bankTransactionsLogic";
 
 //ჩარიცხვის ხელით განაწილება (D164, D168, D169): წილები მოსწავლეების კონტრაქტებზე, ჯამი ჩარიცხულზე მეტი ვერ იქნება.
-//შენახვისას ჩარიცხვის გადამხდელი წილების მოსწავლეებს ებმება. შემოწმებული გადახდის მქონე ჩარიცხვა აღარ იცვლება
+//შენახვისას ჩარიცხვის გადამხდელი წილების მოსწავლეებს ებმება. შემოწმებული გადახდის მქონე ჩარიცხვა აღარ იცვლება:
+//გასასწორებლად გადახდების შემოწმების უფლების მქონე შემოწმებას აქვე ხსნის (AppMimosiGe#18)
 const BankTransactionEdit: FC = () => {
     const hasRight = useHasBankTransactionsRight();
     const { bankTransactionId } = useParams();
@@ -74,12 +79,18 @@ type EditorProps = {
 };
 
 const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears, currentAcademicYearId }) => {
+    const dispatch = useAppDispatch();
     const defaultAcademicYearId = useDefaultAcademicYearId({ academicYears, currentAcademicYearId });
     const [rows, setRows] = useState<IShareRow[]>(() => sharesFromAllocations(bankTransaction.allocations));
     const nextKey = useRef(bankTransaction.allocations.length);
     const [saved, setSaved] = useState(false);
     const [setAllocation, { isLoading: saving }] = useSetBankTransactionAllocationMutation();
     const [setIgnored, { isLoading: settingIgnored }] = useSetBankTransactionIgnoredMutation();
+    const [setPaymentChecked, { isLoading: settingChecked }] = useSetPaymentCheckedMutation();
+    //ალმის endpoint-ი გადახდებისაა და მენიუს "გადახდები" უფლებასაც ამოწმებს
+    const hasPaymentsRight = useHasPaymentsRight();
+    const canCheckPayments = useCanCheckPayments();
+    const canCheck = canCheckPayments && hasPaymentsRight === true;
 
     //ჩარიცხვის ხელახლა ჩატვირთვისას (შენახვის შემდეგ) რედაქტორი სერვერის განაწილებას აჩვენებს
     useEffect(() => {
@@ -91,6 +102,7 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
     const locked = bankTransaction.allocations.some((a) => a.checked);
     const readOnly = locked || bankTransaction.ignored;
     const total = sharesTotal(rows);
+    const unsaved = hasUnsavedShares(rows, bankTransaction.allocations);
     const error = sharesError(rows, bankTransaction.amount);
 
     const changeRow = (key: number, changes: Partial<IShareRow>) => {
@@ -120,6 +132,37 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
         } catch {
             //შეცდომას AlertMessages აჩვენებს (ApiMutation)
         }
+    };
+
+    const changeChecked = async (paymentId: number, checked: boolean) => {
+        setSaved(false);
+        //ახალი მოქმედება ძველ შეცდომას ასუფთავებს
+        dispatch(clearAlert(EAlertKind.ApiMutation));
+        try {
+            await setPaymentChecked({ paymentId, checked }).unwrap();
+        } catch {
+            //შეცდომას AlertMessages აჩვენებს (ApiMutation)
+        }
+    };
+
+    //შენახული წილის გადახდის ალამი. შეცვლა ჩარიცხვას თავიდან ტვირთავს და შეუნახავი წილები დაიკარგებოდა, ამიტომ ჯერ
+    //განაწილება უნდა შეინახოს
+    const checkedControl = (row: IShareRow, index: number) => {
+        const allocation = bankTransaction.allocations.find(
+            (a) => String(a.studentContractId) === row.studentContractId
+        );
+        if (!canCheck || !allocation) return null;
+        return (
+            <Form.Check
+                id={`shareChecked${index}`}
+                className="mb-3"
+                label="შემოწმებულია"
+                checked={allocation.checked}
+                disabled={settingChecked || saving || unsaved}
+                title={unsaved ? "ჯერ განაწილება შეინახეთ" : undefined}
+                onChange={(e) => changeChecked(allocation.paymentId, e.target.checked)}
+            />
+        );
     };
 
     return (
@@ -175,7 +218,11 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
             </Table>
             <AlertMessages alertKind={EAlertKind.ApiMutation} />
             {locked && (
-                <Alert variant="info">განაწილების გადახდა შემოწმებულია: განაწილება აღარ იცვლება</Alert>
+                <Alert variant="info">
+                    {canCheck
+                        ? "განაწილების გადახდა შემოწმებულია: გასასწორებლად ყველა წილს მოხსენით „შემოწმებულია“"
+                        : "განაწილების გადახდა შემოწმებულია: განაწილება აღარ იცვლება"}
+                </Alert>
             )}
             <Form.Check
                 id="ignored"
@@ -233,6 +280,7 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
                                     onChange={(e) => changeRow(row.key, { amount: e.target.value })}
                                 />
                             </Form.Group>
+                            {checkedControl(row, index)}
                             {!readOnly && (
                                 <Button
                                     className="mb-2"
@@ -262,7 +310,7 @@ const BankTransactionEditor: FC<EditorProps> = ({ bankTransaction, academicYears
                             <Button variant="outline-secondary" onClick={addRow}>
                                 მოსწავლის დამატება
                             </Button>
-                            <Button type="submit" disabled={saving || error !== null}>
+                            <Button type="submit" disabled={saving || settingChecked || error !== null}>
                                 {saving && <Spinner size="sm" className="me-1" />}
                                 შენახვა
                             </Button>

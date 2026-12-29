@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
     filterFromSearchParams,
     filterToSearchParams,
+    hasUnsavedShares,
     importSummary,
     matchStepCaption,
     rowStatus,
@@ -106,6 +107,33 @@ describe("importSummary", () => {
             "თიბისი: მიღებულია 5 ჩარიცხვა (2026-11-06 – 2026-11-09), აქედან ახალი 3: განაწილდა 2, გაუნაწილებელია 1",
             "საქართველოს ბანკი: ბანკი ასე ხშირ მოთხოვნას არ იღებს: სცადეთ 42 წამში",
         ]);
+    });
+});
+
+describe("hasUnsavedShares", () => {
+    const { allocations } = bankTransactionData();
+
+    it.each<[string, IShareRow[], boolean]>([
+        ["the saved shares", [share("10", "60")], false],
+        ["the same amount typed differently", [share("10", "60.00")], false],
+        ["another amount", [share("10", "59.5")], true],
+        ["an empty amount", [share("10", "")], true],
+        ["another contract", [share("11", "60")], true],
+        ["an added share", [share("10", "60"), share("", "", 1)], true],
+        ["a removed share", [], true],
+    ])("%s", (_, rows, expected) => {
+        expect(hasUnsavedShares(rows, allocations)).toBe(expected);
+    });
+
+    it("finds one changed share among the saved ones", () => {
+        const saved = [allocations[0], { ...allocations[0], studentContractId: 11, amount: 40 }];
+
+        expect(hasUnsavedShares([share("10", "60"), share("11", "40", 1)], saved)).toBe(false);
+        expect(hasUnsavedShares([share("10", "60"), share("11", "39", 1)], saved)).toBe(true);
+    });
+
+    it("compares an empty amount with a zero allocation", () => {
+        expect(hasUnsavedShares([share("10", " ")], [{ ...allocations[0], amount: 0 }])).toBe(true);
     });
 });
 

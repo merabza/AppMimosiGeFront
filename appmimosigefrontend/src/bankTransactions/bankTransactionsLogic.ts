@@ -85,6 +85,19 @@ export function sharesFromAllocations(allocations: IBankTransactionAllocation[])
     }));
 }
 
+//რედაქტორში შეუნახავი ცვლილებაა: წილები სერვერის განაწილებისგან განსხვავდება
+export function hasUnsavedShares(rows: IShareRow[], allocations: IBankTransactionAllocation[]): boolean {
+    return (
+        rows.length !== allocations.length ||
+        rows.some(
+            (row, index) =>
+                row.studentContractId !== String(allocations[index].studentContractId) ||
+                row.amount.trim() === "" ||
+                Number(row.amount) !== allocations[index].amount
+        )
+    );
+}
+
 //თეთრებში, რომ ათწილადების ჯამი ზუსტი იყოს
 function cents(amount: string): number {
     return Math.round(Number(amount) * 100);

@@ -7,6 +7,7 @@ import {
     setAlertApiMutationError,
 } from "../../appcarcass/redux/slices/alertSlice";
 import { buildErrorMessage } from "../../appcarcass/redux/types/errorTypes";
+import { bankTransactionsApi } from "./bankTransactionsApi";
 import type { IFilterSortRequest } from "../../appcarcass/grid/GridViewTypes";
 import { encodeFilterSortRequest } from "../../studentContracts/filterSortRequestEncoding";
 import type { ILookupItem } from "../types/studentContractsTypes";
@@ -101,7 +102,8 @@ export const paymentsApi = createApi({
                 reportMutationError(dispatch, queryFulfilled),
         }),
         //"შემოწმებულია" ალამი პირდაპირ სიიდან (D152). სია თავიდან არ იტვირთება: ჩატვირთულ სიებში მხოლოდ ამ გადახდის
-        //ალამი იცვლება, რომ მონიშვნისას სტრიქონები ადგილზე დარჩეს (შემოწმებულიათი დალაგებულ სიაშიც)
+        //ალამი იცვლება, რომ მონიშვნისას სტრიქონები ადგილზე დარჩეს (შემოწმებულიათი დალაგებულ სიაშიც). ალამი ბანკის
+        //ჩარიცხვის განაწილებას კეტავს, ამიტომ ჩარიცხვები თავიდან იტვირთება (AppMimosiGe#18)
         setPaymentChecked: builder.mutation<void, { paymentId: number; checked: boolean }>({
             query: ({ paymentId, checked }) => ({
                 url: `${baseUrl}/${paymentId}/checked`,
@@ -115,6 +117,7 @@ export const paymentsApi = createApi({
                     dispatch(setAlertApiMutationError(buildErrorMessage(error)));
                     return;
                 }
+                dispatch(bankTransactionsApi.util.invalidateTags(["BankTransactions"]));
                 for (const args of paymentsApi.util.selectCachedArgsForQuery(
                     getState(),
                     "getPaymentsRowsData"
