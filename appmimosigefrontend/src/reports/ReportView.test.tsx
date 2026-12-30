@@ -170,10 +170,10 @@ describe("ReportView", () => {
         expect(table.parentElement).toHaveClass("report-table-scroll");
     });
 
-    // r01 (the comments form) prints compact: a smaller scale, long section headers and long texts wrapped
-    // (reports.css); the other reports don't
+    // r01 (the comments form, filled in by hand) prints in a large font with tall cells (reports.css); the other
+    // reports don't
     it.each([
-        ["r01Comments", "report-print-area report-print-area-compact"],
+        ["r01Comments", "report-print-area report-print-area-form"],
         ["r03RoomsAgenda", "report-print-area"],
     ])("marks the print area of %s", (key, className) => {
         render(<ReportView report={roomsReport({ key })} />);
@@ -228,28 +228,6 @@ describe("ReportView", () => {
 
         const captions = Array.from(screen.getByRole("table").querySelectorAll("th"));
         expect(captions.map((c) => c.className)).toEqual(["", "report-caption-long"]);
-    });
-
-    // a text longer than 40 characters (a comment) is marked to wrap in the compact print; a shorter one (a name)
-    // stays on one line, a number keeps its right alignment
-    it("marks the long texts", () => {
-        render(
-            <ReportView
-                report={roomsReport({
-                    columns: [
-                        { name: "student", caption: "მოსწავლე", type: "text" },
-                        { name: "comment", caption: "კომენტარი", type: "text" },
-                        { name: "hours", caption: "საათები", type: "number" },
-                    ],
-                    sections: [
-                        { header: null, rows: [["ა".repeat(40), "ა".repeat(41), 1.5]], footer: null, newPage: false },
-                    ],
-                })}
-            />
-        );
-
-        const cells = Array.from(screen.getByRole("table").querySelectorAll("tbody td"));
-        expect(cells.map((c) => c.className)).toEqual(["", "report-cell-long", "text-end"]);
     });
 
     // a row shorter than the columns leaves the missing cells empty

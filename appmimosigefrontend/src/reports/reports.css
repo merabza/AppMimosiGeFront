@@ -101,17 +101,44 @@
         white-space: normal;
     }
 
-    /* კომპაქტური საბეჭდი ფორმა (ReportView-ის compactPrintReportKeys, r01): ფართო ცხრილს Chrome ბეჭდვისას
-       მაქსიმუმ 2/3-მდე ამცირებდა და დანარჩენს ჭრიდა (სექციის სათაური ამაზე გრძელია). ახლა ფორმა ცოტა უფრო
-       პატარა მასშტაბითაა, ამიტომ ჩვეულებრივი სათაური ერთ ხაზზე ეტევა (Letter-ზეც და A4-ზეც); უფრო გრძელი
-       სათაური ზემოთა წესით გადაიტანება. გრძელი ტექსტიც (ReportView-ის longTextLength-ზე გრძელი, მაგ. კომენტარი)
-       უჯრაში გადაიტანება, ასე რომ ცხრილი ფურცლის სიგანეს არ სცდება; მოკლე ტექსტი (სახელი, ნომერი) ერთ ხაზზე რჩება */
-    .report-print-area-compact {
-        zoom: 0.6;
+    /* ხელით შესავსები საბეჭდი ფორმა (ReportView-ის formPrintReportKeys, r01): დიდი შრიფტი და მაღალი უჯრები, რომ
+       ქაღალდზე იკითხებოდეს და ჩასაწერი ადგილი იყოს. სვეტების სიგანე ფიქსირებულია და ტექსტი ყველა უჯრაში
+       გადაიტანება, ამიტომ ცხრილი ფურცლის სიგანეს არ სცდება (Letter-ზეც და A4-ზეც) */
+    .report-print-area-form .report-table {
+        font-size: 12pt;
+        table-layout: fixed;
+        /* 1px: მარჯვენა ჩარჩო ფურცლის კიდეზე არ იჭრება */
+        width: calc(100% - 1px);
     }
 
-    .report-print-area-compact .report-table td.report-cell-long {
+    .report-print-area-form .report-table td,
+    .report-print-area-form .report-table th {
         white-space: normal;
+        overflow-wrap: break-word;
+        vertical-align: middle;
+    }
+
+    /* №, მოსწავლე; დანარჩენი სიგანე კომენტარების სვეტებს შორის თანაბრად იყოფა */
+    .report-print-area-form .report-table th:nth-child(1) {
+        width: 10mm;
+    }
+
+    .report-print-area-form .report-table th:nth-child(2) {
+        width: 32%;
+    }
+
+    /* ცხრილის უჯრის height მინიმალური სიმაღლეა: გრძელი კომენტარი სტრიქონს ზრდის */
+    .report-print-area-form .report-table tbody td:not([colspan]) {
+        height: 11mm;
+    }
+
+    /* გაკვეთილი ორ ფურცელზე არ იყოფა, თუ ერთზე ეტევა; უფრო გრძელის სათაური კი მოსწავლეებთან რჩება */
+    .report-print-area-form .report-table tbody {
+        break-inside: avoid;
+    }
+
+    .report-print-area-form .report-table td[colspan] {
+        break-after: avoid;
     }
 }
 

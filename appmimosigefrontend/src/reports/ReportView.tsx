@@ -2,7 +2,7 @@
 
 import type { FC } from "react";
 import { Table } from "react-bootstrap";
-import type { IReport, IReportColumn, ReportCell, ReportColumnType } from "../redux/types/reportsTypes";
+import type { IReport, IReportColumn, ReportCell } from "../redux/types/reportsTypes";
 import { formatCell, isNumericColumn, loadLevelClassName } from "./reportsForm";
 
 type ReportViewProps = {
@@ -13,13 +13,9 @@ type ReportViewProps = {
 //(reports.css); Excel-ის ფაილიც ლანდშაფტზეა (OpenXmlReportExcelWriter-ის WideReportColumns, ორივე ერთად იცვლება)
 const wideReportColumns = 12;
 
-//კომპაქტური საბეჭდი ფორმები (r01, დღის კომენტარები): ბეჭდვისას პატარა მასშტაბით და უჯრებში გადატანილი ტექსტით, რომ
-//სექციის გრძელი სათაური და კომენტარი ფურცლის სიგანეში ჩაეტიოს (reports.css)
-const compactPrintReportKeys = ["r01Comments"];
-
-//ამაზე გრძელი ტექსტი (მაგ. კომენტარი) კომპაქტურ საბეჭდ ფორმაში უჯრაში გადაიტანება, მოკლე (სახელი, თარიღი) კი ერთ
-//ხაზზე რჩება (reports.css)
-const longTextLength = 40;
+//ხელით შესავსები საბეჭდი ფორმები (r01, დღის კომენტარები): ბეჭდვისას დიდი შრიფტით, მაღალი უჯრებითა და ფიქსირებული
+//სვეტებით (reports.css); Excel-ის ფაილიც ასეთია (OpenXmlReportExcelWriter-ის FormColumnWidths, ორივე ერთად იცვლება)
+const formPrintReportKeys = ["r01Comments"];
 
 //ამაზე გრძელი სვეტის სათაური (მაგ. r22-ის „თეორიულად მინიმალური თარიღი") ბეჭდვისას რამდენიმე ხაზზე გადაიტანება, რომ
 //ცხრილი ფურცლის სიგანეს არ გასცდეს; მოკლე სათაური ერთ ხაზზე რჩება (reports.css)
@@ -28,12 +24,6 @@ const longCaptionLength = 20;
 //დატვირთვის ფერებიანი რეპორტები (r07): მონაცემების სტრიქონის მთელი რიცხვი თავისი სიდიდის ფერითაა
 //(loadLevelClassName, reports.css); ჯამების სტრიქონები ფერის გარეშეა
 const loadColorReportKeys = ["r07UsedDayTimes"];
-
-//რიცხვი მარჯვნივ სწორდება, გრძელი ტექსტი report-cell-long კლასით აღინიშნება
-function cellClassName(type: ReportColumnType, text: string): string | undefined {
-    if (isNumericColumn(type)) return "text-end";
-    return text.length > longTextLength ? "report-cell-long" : undefined;
-}
 
 function Cells({
     row,
@@ -50,7 +40,7 @@ function Cells({
                 const value = row[index] ?? null;
                 const text = formatCell(value, column.type);
                 const className = [
-                    cellClassName(column.type, text),
+                    isNumericColumn(column.type) && "text-end",
                     loadColors && loadLevelClassName(value, column.type),
                 ]
                     .filter(Boolean)
@@ -71,12 +61,12 @@ function Cells({
 const ReportView: FC<ReportViewProps> = ({ report }) => {
     const rowsCount = report.sections.reduce((count, section) => count + section.rows.length, 0);
     const wide = report.columns.length > wideReportColumns;
-    const compact = compactPrintReportKeys.includes(report.key);
+    const formPrint = formPrintReportKeys.includes(report.key);
     const loadColors = loadColorReportKeys.includes(report.key);
     const printAreaClassName = [
         "report-print-area",
         wide && "report-print-area-wide",
-        compact && "report-print-area-compact",
+        formPrint && "report-print-area-form",
     ]
         .filter(Boolean)
         .join(" ");
