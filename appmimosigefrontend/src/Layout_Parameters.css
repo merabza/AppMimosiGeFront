@@ -11,4 +11,11 @@ var(--sidebar-background-color);
     --sidebar-color: #032d099e;
     --sidebar-background-color: #032d099e;
     --sidebar-border-bottom-color: #032d099e;
+
+    /* შესვლის გვერდები (appcarcass/common/AuthPage.css), www.mimosi.ge-ის ფერები */
+    --auth-page-background: #f3f8e8;
+    --auth-brand-background: #fff4cc;
+    --auth-brand-color: #1b2410;
+    --auth-primary: #2f6410;
+    --auth-primary-hover: #264f0d;
 }
