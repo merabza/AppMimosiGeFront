@@ -497,7 +497,7 @@ describe("Payments", () => {
         await screen.findByText("15.09.2026");
         expect(screen.getByTestId("paymentsTotal")).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText("თარიღიდან"), { target: { value: "2026-12-31" } });
+        fireEvent.change(screen.getByLabelText("თარიღიდან"), { target: { value: "2999-12-31" } });
 
         expect(await screen.findByText("დაწყების თარიღი დასრულების თარიღზე გვიან არის")).toBeInTheDocument();
         expect(screen.queryByText("15.09.2026")).not.toBeInTheDocument();
