@@ -53,6 +53,8 @@ vi.mock("./appcarcass/common/ConfirmEmailPage", async () => (await import("./tes
 vi.mock("./appcarcass/common/ChangeRequiredPasswordPage", async () => (await import("./testUtils/pageStub")).pageStub("ChangeRequiredPasswordPage"));
 vi.mock("./appcarcass/common/ForgotPasswordPage", async () => (await import("./testUtils/pageStub")).pageStub("ForgotPasswordPage"));
 vi.mock("./appcarcass/common/ResetPasswordPage", async () => (await import("./testUtils/pageStub")).pageStub("ResetPasswordPage"));
+vi.mock("./appcarcass/common/ExternalLoginPage", async () => (await import("./testUtils/pageStub")).pageStub("ExternalLoginPage"));
+vi.mock("./privacy/PrivacyPage", async () => (await import("./testUtils/pageStub")).pageStub("PrivacyPage"));
 vi.mock("./pages/Home", async () => (await import("./testUtils/pageStub")).pageStub("Home"));
 
 function openedPage(url: string): unknown {
@@ -127,6 +129,8 @@ describe("App routes", () => {
         ["/change-required-password", "ChangeRequiredPasswordPage", {}],
         ["/forgot-password", "ForgotPasswordPage", {}],
         ["/reset-password", "ResetPasswordPage", {}],
+        ["/external-login", "ExternalLoginPage", {}],
+        ["/privacy", "PrivacyPage", {}],
     ])("opens %s on %s", (url, page, params) => {
         expect(openedPage(url)).toEqual([page, params]);
     });

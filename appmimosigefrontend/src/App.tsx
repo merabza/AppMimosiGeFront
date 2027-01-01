@@ -13,6 +13,7 @@ import ConfirmEmailPage from "./appcarcass/common/ConfirmEmailPage";
 import ChangeRequiredPasswordPage from "./appcarcass/common/ChangeRequiredPasswordPage";
 import ForgotPasswordPage from "./appcarcass/common/ForgotPasswordPage";
 import ResetPasswordPage from "./appcarcass/common/ResetPasswordPage";
+import ExternalLoginPage from "./appcarcass/common/ExternalLoginPage";
 
 import { library } from "@fortawesome/fontawesome-svg-core";
 import {
@@ -106,6 +107,7 @@ import SalaryDayOrderEdit from "./salaryOrders/SalaryDayOrderEdit";
 import SalaryDayOrderPrint from "./salaryOrders/SalaryDayOrderPrint";
 import Holidays from "./holidays/Holidays";
 import NewAcademicYear from "./academicYear/NewAcademicYear";
+import PrivacyPage from "./privacy/PrivacyPage";
 import Reports from "./reports/Reports";
 
 library.add(
@@ -328,6 +330,8 @@ const App: FC = () => {
                     <Route path="change-required-password" element={<ChangeRequiredPasswordPage />} />
                     <Route path="forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="reset-password" element={<ResetPasswordPage />} />
+                    <Route path="external-login" element={<ExternalLoginPage />} />
+                    <Route path="privacy" element={<PrivacyPage />} />
                 </Routes>
                 {/* </div> */}
             </QueryParamProvider>

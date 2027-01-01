@@ -7,4 +7,5 @@ export const appParameters: IAppParametersState = {
     baseUrl: import.meta.env.VITE_REACT_APP_API_URI as string,
     logoUrl: "/logo.svg",
     appDescription: "სასწავლო ცენტრის მართვა",
+    privacyPath: "/privacy",
 };
